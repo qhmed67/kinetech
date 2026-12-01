@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getCourse, getVideos, useContent, type VideoView } from "../store";
 import { ProtectedVideoPlayer, type PlayDenied } from "../components/ProtectedVideoPlayer";
 import { ExamTake } from "../components/ExamTake";
 import { CourseOutline, type LessonState } from "../components/CourseOutline";
+import { LessonRail } from "../components/LessonRail";
 import type { ExamKind } from "../lib/db/examsDb";
 import type { KtUser } from "../auth";
 import { useLang } from "../components/lang";
@@ -320,56 +321,57 @@ export function Watch({  slug,
 
   if (!user) return null;
 
+  // The rail is the navigation of this view (the top bar steps aside on
+  // desktop), so every state of the page keeps it.
+  const shell = (body: ReactNode) => (
+    <main id="content" className="section">
+      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-6 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_380px] lg:gap-8 lg:px-8">
+        <LessonRail user={user} />
+        <div className="min-w-0">{body}</div>
+      </div>
+    </main>
+  );
+
   // Re-granted mid-session? The App refreshes grants on every navigation,
   // but a stale list must never blank-screen: say so with a retry.
   if (!enrolled) {
-    return (
-      <main id="content" className="section">
-        <div className="kt-wrap">
-          <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
-            <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noAccessT}</p>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noAccessD}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="btn btn-secondary mt-5"
-            >
-              {w.retryBtn}
-            </button>
-          </div>
-        </div>
-      </main>
+    return shell(
+      <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
+        <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noAccessT}</p>
+        <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noAccessD}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="btn btn-secondary mt-5"
+        >
+          {w.retryBtn}
+        </button>
+      </div>,
     );
   }
 
   // Missing course or zero lessons must NEVER white-screen: friendly panels.
   if (!course) {
-    return (
-      <main id="content" className="section">
-        <div className="kt-wrap">
-          <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
-            <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noCourseT}</p>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noCourseD}</p>
-            <a href="#/courses" className="btn btn-secondary mt-5">{w.backToCourse}</a>
-          </div>
-        </div>
-      </main>
+    return shell(
+      <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
+        <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noCourseT}</p>
+        <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noCourseD}</p>
+        <a href="#/courses" className="btn btn-secondary mt-5">{w.backToCourse}</a>
+      </div>,
     );
   }
   const total = course.modules.length;
   if (total === 0) {
-    return (
-      <main id="content" className="section">
-        <div className="kt-wrap">
-          <a href={`#/courses/${slug}`} className="text-sm font-bold" style={{ color: "var(--accent)" }}>
-            {w.backToCourse}
-          </a>
-          <div className="mt-5 rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
-            <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.emptyT}</p>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.emptyD}</p>
-          </div>
+    return shell(
+      <>
+        <a href={`#/courses/${slug}`} className="text-sm font-bold" style={{ color: "var(--accent)" }}>
+          {w.backToCourse}
+        </a>
+        <div className="mt-5 rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
+          <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.emptyT}</p>
+          <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.emptyD}</p>
         </div>
-      </main>
+      </>,
     );
   }
 
@@ -464,27 +466,33 @@ export function Watch({  slug,
 
   return (
     <main id="content" className="section">
-      <div className="kt-wrap">
-        <a
-          href={`#/courses/${slug}`}
-          className="text-sm font-bold"
-          style={{ color: "var(--accent)" }}
-        >
-          {w.backToCourse}
-        </a>
+      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-6 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_380px] lg:gap-8 lg:px-8">
+        <LessonRail user={user} />
 
-        <div className="mt-6 grid items-start gap-10 lg:grid-cols-[1fr_320px]">
-          {/* MAIN */}
-          <div className="min-w-0">
-            <h1
-              className="text-2xl font-bold md:text-3xl"
-              style={{ fontFamily: "var(--font-display)" }}
+        {/* MAIN */}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <a
+              href={`#/courses/${slug}`}
+              className="inline-flex min-h-[44px] items-center text-sm font-bold"
+              style={{ color: "var(--accent)" }}
             >
-              {mod.t}
-            </h1>
-            <p className="mt-2 leading-relaxed" style={{ color: "var(--muted)" }}>
+              {w.backToCourse}
+            </a>
+            <div className="flex items-center gap-2">
+              <h1
+                className="text-2xl font-bold md:text-3xl"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {mod.t}
+              </h1>
+            </div>
+          </div>
+          {mod.d && (
+            <p className="mt-2 max-w-[70ch] leading-relaxed" style={{ color: "var(--muted)" }}>
               {mod.d}
             </p>
+          )}
 
             <div className="mt-5">
               {sessionDead ? (
@@ -653,61 +661,28 @@ export function Watch({  slug,
             )}
           </div>
 
-          {/* MOBILE — course content always visible, no collapsing */}
-          <div className="rounded-[20px] border bg-white p-3 lg:hidden" style={{ borderColor: "var(--kt-line)" }}>
-            <p className="flex items-center gap-3 px-2 py-2 text-sm font-bold" style={{ fontFamily: "var(--font-display)" }}>
-              <span className="flex-1">{w.contentT} · {course.modules[idx]?.t}</span>
-            </p>
-            <div className="pt-1">
-              <CourseOutline
-                modules={course.modules}
-                sections={course.sections}
-                videos={videos}
-                labels={{
-                  lessonsT: w.lessonsT,
-                  progressT: w.progressT,
-                  min: w.min,
-                  assignT: w.assignL,
-                  examT: w.examL,
-                  lockedT: w.rowLockedT,
-                  doneT: w.rowDoneT,
-                  currentT: w.rowCurrentT,
-                  subjectListT: w.subjectListT,
-                }}
-                currentIndex={idx}
-                stateOf={stateOf}
-                onOpen={go}
-              />
-            </div>
-          </div>
-
-          {/* DESKTOP SIDEBAR — grid order flips it LTR/RTL automatically */}
-          <aside
-            className="hidden rounded-[20px] border bg-white p-3 lg:sticky lg:top-24 lg:block"
-            style={{ borderColor: "var(--kt-line)" }}
-            aria-label={w.contentT}
-          >
-            <CourseOutline
-              modules={course.modules}
-              sections={course.sections}
-              videos={videos}
-              labels={{
-                lessonsT: w.lessonsT,
-                progressT: w.progressT,
-                min: w.min,
-                assignT: w.assignL,
-                examT: w.examL,
-                lockedT: w.rowLockedT,
-                doneT: w.rowDoneT,
-                currentT: w.rowCurrentT,
-                subjectListT: w.subjectListT,
-              }}
-              currentIndex={idx}
-              stateOf={stateOf}
-              onOpen={go}
-            />
-          </aside>
-        </div>
+        {/* CURRICULUM — subjects and their progress */}
+        <aside className="lg:sticky lg:top-6">
+          <CourseOutline
+            modules={course.modules}
+            sections={course.sections}
+            videos={videos}
+            labels={{
+              lessonsT: w.lessonsT,
+              progressT: w.progressT,
+              min: w.min,
+              assignT: w.assignL,
+              examT: w.examL,
+              lockedT: w.rowLockedT,
+              doneT: w.rowDoneT,
+              currentT: w.rowCurrentT,
+              subjectListT: w.subjectListT,
+            }}
+            currentIndex={idx}
+            stateOf={stateOf}
+            onOpen={go}
+          />
+        </aside>
       </div>
     </main>
   );

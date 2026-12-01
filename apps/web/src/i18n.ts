@@ -396,6 +396,14 @@ const en = {
     rowDoneT: "Watched",
     rowCurrentT: "Current lesson",
   },
+  rail: {
+    title: "Main navigation",
+    home: "Home",
+    courses: "Courses",
+    account: "My account",
+    collapse: "Collapse the menu",
+    expand: "Expand the menu",
+  },
   dashboard: {
     title: "My courses",
     sub: "Your simulated learning space — a preview of the student experience.",
@@ -1301,6 +1309,14 @@ const ar: Strings = {
     rowLockedT: "مقفول",
     rowDoneT: "تمت مشاهدته",
     rowCurrentT: "الدرس الحالي",
+  },
+  rail: {
+    title: "القائمة الرئيسية",
+    home: "الرئيسية",
+    courses: "الكورسات",
+    account: "حسابي",
+    collapse: "اقفل القائمة",
+    expand: "افتح القائمة",
   },
   dashboard: {
     title: "كورساتي",

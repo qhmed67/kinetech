@@ -197,6 +197,9 @@ export default function App() {
   }, [lang, route.name]);
 
   const isAdminRoute = route.name === "adminLogin" || route.name === "admin";
+  // The lesson view carries its own vertical rail on desktop, so the top bar
+  // steps aside there. Mobile keeps the top bar as its only navigation.
+  const isLessonView = route.name === "watch";
 
   return (
     <LangContext.Provider value={ctx}>
@@ -215,7 +218,9 @@ export default function App() {
         style={{ opacity: fading ? 0 : 1 }}
         aria-busy={fading}
       >
-        <TopNav user={user} onSignout={signout} />
+        <div className={isLessonView ? "lg:hidden" : undefined}>
+          <TopNav user={user} onSignout={signout} />
+        </div>
         {route.name === "home" && <Landing />}
         {route.name === "courses" && <Courses />}
         {route.name === "course" && <CourseDetail slug={route.slug} />}
