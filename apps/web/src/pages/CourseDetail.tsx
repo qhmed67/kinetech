@@ -126,7 +126,7 @@ export function CourseDetail({ slug }: { slug: string }) {
                   {d.priceL}
                 </p>
                 <p
-                  className="mt-1 text-4xl font-bold"
+                  className="mt-1 text-4xl font-bold leading-[1.35]"
                   dir={lang === "ar" ? "rtl" : "ltr"}
                   style={{
                     color: "var(--accent)",
@@ -136,7 +136,7 @@ export function CourseDetail({ slug }: { slug: string }) {
                 >
                   {price}
                 </p>
-                <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
+                <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
                   {d.seats}: {course.seats}
                 </p>
               </div>

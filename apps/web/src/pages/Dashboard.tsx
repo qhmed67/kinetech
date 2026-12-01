@@ -560,7 +560,7 @@ export function Dashboard({
         type="button"
         onClick={() => switchTab(tb)}
         aria-current={current ? "page" : undefined}
-        className="flex-none whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-bold transition-colors"
+        className="whitespace-nowrap rounded-full border px-2.5 py-2.5 text-[13px] font-bold transition-colors"
         style={
           current
             ? { background: "var(--kt-deep)", borderColor: "var(--kt-deep)", color: "#fff" }
@@ -583,7 +583,7 @@ export function Dashboard({
           else switchTab(tr);
         }}
         aria-pressed={on}
-        className="flex flex-none items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-bold"
+        className="flex items-center justify-center gap-2 rounded-full border px-2.5 py-2.5 text-[13px] font-bold sm:flex-none sm:justify-start"
         style={{
           background: "#fff",
           borderColor: active === tr ? "var(--accent)" : "var(--kt-line)",
@@ -656,13 +656,13 @@ export function Dashboard({
           </header>
 
           <nav className="mt-6 xl:hidden" aria-label="dashboard">
-            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+            <div className="flex flex-wrap gap-1 pb-1">
               {mobileTabs.map((tb) => tabChip(tb, tabLabel(tb)))}
               <button
                 type="button"
                 onClick={() => setSpacesOpen((v) => !v)}
                 aria-expanded={spacesOpen}
-                className="flex-none whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-bold"
+                className="whitespace-nowrap rounded-full border px-2.5 py-2.5 text-[13px] font-bold"
                 style={
                   spacesOpen
                     ? { background: "var(--kt-deep)", borderColor: "var(--kt-deep)", color: "#fff" }
@@ -672,7 +672,11 @@ export function Dashboard({
                 {d.tracksT}
               </button>
             </div>
-            {spacesOpen && <div className="mt-2 flex flex-wrap gap-1.5">{TRACKS.map(spaceChip)}</div>}
+            {spacesOpen && (
+              <div className="mt-2 grid grid-cols-2 gap-1 sm:flex sm:flex-wrap">
+                {TRACKS.map(spaceChip)}
+              </div>
+            )}
           </nav>
 
           <div className="mt-6">
@@ -690,7 +694,7 @@ export function Dashboard({
                     ].map((s, i) => (
                       <div
                         key={s.label}
-                        className={i > 0 ? "border-s border-white/15 ps-3 sm:ps-6" : ""}
+                        className={`text-center ${i > 0 ? "border-s border-white/15 ps-3 sm:ps-6" : ""}`}
                       >
                         <p
                           className="text-[10px] font-bold uppercase leading-tight tracking-[0.12em] text-white/60 sm:text-[11px]"

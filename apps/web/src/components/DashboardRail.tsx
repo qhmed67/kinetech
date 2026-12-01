@@ -78,7 +78,7 @@ export function DashboardRail({
         title={label}
         aria-label={label}
         aria-current={current ? "page" : undefined}
-        className={`flex min-h-[44px] w-full items-center gap-3 rounded-[12px] px-3 text-start transition-colors hover:bg-[color-mix(in_srgb,var(--kt-line)_45%,white)] ${collapsed ? "justify-center" : ""}`}
+        className={`flex min-h-[40px] w-full items-center gap-3 rounded-[12px] px-3 text-start transition-colors hover:bg-[color-mix(in_srgb,var(--kt-line)_45%,white)] ${collapsed ? "justify-center" : ""}`}
         style={
           current
             ? { background: "color-mix(in srgb, var(--kt-line) 52%, white)", color: "var(--accent)" }
@@ -95,7 +95,7 @@ export function DashboardRail({
     <nav
       aria-label="dashboard"
       className="sticky top-0 hidden h-dvh shrink-0 flex-col overflow-y-auto bg-white px-4 py-5 xl:flex"
-      style={{ width: collapsed ? 76 : 196 }}
+      style={{ width: collapsed ? 84 : 232 }}
     >
       <div className={`flex gap-2.5 ${collapsed ? "flex-col items-center" : "items-center"}`}>
         <span
@@ -132,9 +132,9 @@ export function DashboardRail({
         </button>
       </div>
 
-      <ul className="mt-8 grid gap-1">{primary.map(item)}</ul>
+      <ul className="mt-6 grid gap-1">{primary.map(item)}</ul>
 
-      <div className="my-3 h-px flex-none" style={{ background: "var(--kt-line)" }} />
+      <div className="my-2 h-px flex-none" style={{ background: "var(--kt-line)" }} />
       {!collapsed && (
         <p
           className="mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.14em]"
@@ -154,7 +154,7 @@ export function DashboardRail({
                 title={d.trackNames[tr]}
                 aria-label={d.trackNames[tr]}
                 aria-current={active === tr ? "page" : undefined}
-                className={`flex min-h-[36px] w-full items-center gap-3 rounded-[10px] px-3 text-start transition-colors hover:bg-[color-mix(in_srgb,var(--kt-line)_45%,white)] ${collapsed ? "justify-center" : ""}`}
+                className={`flex min-h-[32px] w-full items-center gap-3 rounded-[10px] px-3 text-start transition-colors hover:bg-[color-mix(in_srgb,var(--kt-line)_45%,white)] ${collapsed ? "justify-center" : ""}`}
                 style={{ color: on ? "var(--fg)" : "var(--muted)" }}
               >
                 <span
@@ -177,10 +177,10 @@ export function DashboardRail({
         })}
       </ul>
 
-      <div className="my-3 h-px flex-none" style={{ background: "var(--kt-line)" }} />
+      <div className="my-2 h-px flex-none" style={{ background: "var(--kt-line)" }} />
       <ul className="grid gap-1">{account.map(item)}</ul>
 
-      <div className={`mt-auto grid gap-1 pt-6 ${collapsed ? "justify-items-center" : ""}`}>
+      <div className={`mt-auto grid gap-1 pt-4 ${collapsed ? "justify-items-center" : ""}`}>
         <button
           type="button"
           onClick={toggle}
