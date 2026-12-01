@@ -59,7 +59,7 @@ export function CourseDetail({ slug }: { slug: string }) {
   ];
 
   return (
-    <main id="content" className="section" style={{ paddingTop: 20 }}>
+    <main id="content" className="section" style={{ paddingTop: 16 }}>
       <div className="kt-wrap">
         <a
           href="#/courses"
@@ -69,14 +69,25 @@ export function CourseDetail({ slug }: { slug: string }) {
           {d.back}
         </a>
 
-        {/* TOP — image / info */}
-        <div ref={topRef} className="mt-6 grid items-start gap-10 md:grid-cols-2 md:items-center">
-          <div>
+        <div
+          ref={topRef}
+          className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-10"
+        >
+          <div
+            className="relative overflow-hidden rounded-[28px] border bg-white p-2"
+            style={{ borderColor: "var(--kt-line)" }}
+          >
+            <SafeImg
+              src={course.photoDetail || course.photoCard}
+              alt={course.name}
+              className="max-h-[460px] w-full rounded-[22px] object-contain"
+              style={{ background: "var(--surface)" }}
+            />
             {course.bac && (
               <span
-                className="mb-3 inline-block rounded-full px-3.5 py-1.5 text-xs font-bold"
+                className="absolute start-5 top-5 rounded-full px-3.5 py-1.5 text-xs font-bold backdrop-blur"
                 style={{
-                  background: "var(--teal-soft)",
+                  background: "color-mix(in srgb, white 92%, transparent)",
                   color: "var(--kt-deep)",
                   fontFamily: "var(--font-display)",
                 }}
@@ -84,148 +95,198 @@ export function CourseDetail({ slug }: { slug: string }) {
                 {t.catalog.catBac}
               </span>
             )}
-            <SafeImg
-              src={course.photoDetail || course.photoCard}
-              alt={course.name}
-              className="w-full rounded-[20px] object-contain"
-              style={{ background: "var(--surface)" }}
-            />
           </div>
 
-          <div>
+          <div className="min-w-0">
+            <p
+              className="text-[11px] font-bold uppercase tracking-[0.14em]"
+              style={{ color: "var(--accent)", fontFamily: "var(--font-display)" }}
+            >
+              {d.level} · {course.level}
+            </p>
             <h1
-              className="text-3xl font-bold md:text-4xl"
-              style={{ fontFamily: "var(--font-display)" }}
+              className="mt-2 text-[32px] font-bold leading-[1.12] md:text-[44px]"
+              style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em" }}
             >
               {course.name}
             </h1>
-            <p className="mt-3 leading-relaxed" style={{ color: "var(--muted)" }}>
+            <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed" style={{ color: "var(--muted)" }}>
               {course.quote}
             </p>
 
-            <dl className="mt-7 space-y-3.5">
-              {facts.map((f) => (
-                <div key={f.label} className="flex items-center gap-3">
-                  <FactIcon path={f.icon} />
-                  <dt className="text-sm" style={{ color: "var(--muted)" }}>
-                    {f.label}
-                  </dt>
-                  <dd
-                    className="font-bold"
-                    dir="auto"
-                    style={{ fontFamily: "var(--font-display)" }}
-                  >
-                    {f.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-
-            <p
-              className="mt-8 text-xs font-bold uppercase tracking-[0.12em]"
-              style={{ color: "var(--muted)", fontFamily: "var(--font-display)" }}
+            <div
+              className="mt-7 flex flex-wrap items-end justify-between gap-5 border-t pt-6"
+              style={{ borderColor: "var(--kt-line)" }}
             >
-              {d.priceL}
-            </p>
-            <p
-              className="mt-1 text-4xl font-bold md:text-5xl"
-              dir={lang === "ar" ? "rtl" : "ltr"}
-              style={{
-                color: "var(--accent)",
-                fontFamily: "var(--font-display)",
-                letterSpacing: "-0.02em",
-              }}
-            >
-              {price}
-            </p>
-            <a
-              href={WA}
-              className="btn btn-primary mt-5 w-full sm:w-auto"
-              style={{ padding: "14px 40px", fontSize: 16 }}
-            >
-              {d.enroll}
-            </a>
+              <div>
+                <p
+                  className="text-[11px] font-bold uppercase tracking-[0.12em]"
+                  style={{ color: "var(--muted)", fontFamily: "var(--font-display)" }}
+                >
+                  {d.priceL}
+                </p>
+                <p
+                  className="mt-1 text-4xl font-bold"
+                  dir={lang === "ar" ? "rtl" : "ltr"}
+                  style={{
+                    color: "var(--accent)",
+                    fontFamily: "var(--font-display)",
+                    letterSpacing: "-0.02em",
+                  }}
+                >
+                  {price}
+                </p>
+                <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
+                  {d.seats}: {course.seats}
+                </p>
+              </div>
+              <a
+                href={WA}
+                className="btn btn-primary w-full sm:w-auto"
+                style={{ padding: "14px 40px", fontSize: 16 }}
+              >
+                {d.enroll}
+              </a>
+            </div>
           </div>
         </div>
 
-        {/* CURRICULUM + WHAT YOU GET */}
-        <div className="mx-auto mt-16 grid max-w-5xl gap-12 md:grid-cols-2">
-        <section>
-          <h2
-            className="text-2xl font-bold"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {d.curriculum}
-          </h2>
-          <div className="mt-2 divide-y divide-[var(--kt-line)]">
-            {course.modules.map((m) => (
-              <div key={m.t} className="py-4">
-                <h3
-                  className="font-bold"
+        <dl
+          className="mt-6 grid gap-px overflow-hidden rounded-[24px] border sm:grid-cols-2 lg:grid-cols-3"
+          style={{ borderColor: "var(--kt-line)", background: "var(--kt-line)" }}
+        >
+          {facts.map((f) => (
+            <div key={f.label} className="flex items-center gap-3 bg-white p-4 sm:p-5">
+              <span
+                className="grid h-9 w-9 flex-none place-items-center rounded-full"
+                style={{ background: "var(--teal-soft)" }}
+              >
+                <FactIcon path={f.icon} />
+              </span>
+              <span className="min-w-0">
+                <dt className="text-xs" style={{ color: "var(--muted)" }}>
+                  {f.label}
+                </dt>
+                <dd
+                  className="mt-0.5 truncate font-bold"
+                  dir="auto"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  {m.t}
-                </h3>
-                <p
-                  className="mt-1 text-[15px] leading-relaxed"
-                  style={{ color: "var(--muted)" }}
-                >
-                  {m.d}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section>
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="grid h-12 w-12 flex-none place-items-center rounded-full text-lg font-bold"
-              style={{
-                background: "var(--surface)",
-                color: "var(--accent)",
-                fontFamily: "var(--font-display)",
-              }}
-            >
-              {course.instructor.name.replace(/^(ENG\/|م\/)\s*/, "").trim().charAt(0)}
-            </span>
-            <div>
-              <p className="font-bold" style={{ fontFamily: "var(--font-display)" }}>
-                {course.instructor.name}
-              </p>
-              <p className="text-sm" style={{ color: "var(--muted)" }}>
-                {course.instructor.spec}
-              </p>
+                  {f.value}
+                </dd>
+              </span>
             </div>
-          </div>
-          {course.outcomes.length > 0 && (
-          <>
-          <h2
-            className="mt-8 text-2xl font-bold"
-            style={{ fontFamily: "var(--font-display)" }}
+          ))}
+        </dl>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)] lg:items-start">
+          <section
+            className="rounded-[24px] border bg-white p-5 sm:p-7"
+            style={{ borderColor: "var(--kt-line)" }}
           >
-            {d.includesT}
-          </h2>
-          <ul className="mt-4 grid gap-2.5">
-            {course.outcomes.map((o) => (
-              <li key={o} className="flex items-start gap-2.5 text-[15px]">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="var(--kt-teal)"
-                  strokeWidth="3"
-                  aria-hidden="true"
-                  className="mt-1 h-4 w-4 flex-none"
+            <h2 className="text-[24px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
+              {d.curriculum}
+            </h2>
+            <ol className="mt-4">
+              {course.modules.map((m, i) => (
+                <li
+                  key={m.t}
+                  className="flex gap-4 border-b py-4 last:border-0 last:pb-0"
+                  style={{ borderColor: "var(--kt-line)" }}
                 >
-                  <path d="M4 12.5 9.5 18 20 6.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                {o}
-              </li>
-            ))}
-          </ul>
-          </>
-          )}
-        </section>
+                  <span
+                    aria-hidden="true"
+                    className="grid h-8 w-8 flex-none place-items-center rounded-full text-[11px] font-bold"
+                    dir="ltr"
+                    style={{
+                      background: "var(--surface)",
+                      color: "var(--accent)",
+                      fontFamily: "var(--font-display)",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
+                      {m.t}
+                    </h3>
+                    <p className="mt-1 text-[14px] leading-relaxed" style={{ color: "var(--muted)" }}>
+                      {m.d}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <div className="grid gap-6">
+            <section
+              className="rounded-[24px] border bg-white p-6"
+              style={{ borderColor: "var(--kt-line)" }}
+            >
+              <p
+                className="text-[11px] font-bold uppercase tracking-[0.14em]"
+                style={{ color: "var(--muted)", fontFamily: "var(--font-display)" }}
+              >
+                {d.instructor}
+              </p>
+              <div className="mt-4 flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid h-14 w-14 flex-none place-items-center rounded-full text-lg font-bold"
+                  style={{
+                    background: "var(--kt-deep)",
+                    color: "#fff",
+                    fontFamily: "var(--font-display)",
+                  }}
+                >
+                  {course.instructor.name.replace(/^(ENG\/|م\/)\s*/, "").trim().charAt(0)}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-bold" style={{ fontFamily: "var(--font-display)" }}>
+                    {course.instructor.name}
+                  </p>
+                  <p className="text-sm" style={{ color: "var(--muted)" }}>
+                    {course.instructor.spec}
+                  </p>
+                </div>
+              </div>
+              {course.instructor.bio && (
+                <p className="mt-4 text-[14px] leading-relaxed" style={{ color: "var(--muted)" }}>
+                  {course.instructor.bio}
+                </p>
+              )}
+            </section>
+
+            {course.outcomes.length > 0 && (
+              <section
+                className="rounded-[24px] border bg-white p-6"
+                style={{ borderColor: "var(--kt-line)" }}
+              >
+                <h2 className="text-[20px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
+                  {d.outcomesT}
+                </h2>
+                <ul className="mt-4 grid gap-2.5">
+                  {course.outcomes.map((o) => (
+                    <li key={o} className="flex items-start gap-2.5 text-[14px] leading-relaxed">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="var(--kt-teal)"
+                        strokeWidth="3"
+                        aria-hidden="true"
+                        className="mt-0.5 h-4 w-4 flex-none"
+                      >
+                        <path d="M4 12.5 9.5 18 20 6.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      {o}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         </div>
       </div>
 
