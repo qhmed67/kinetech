@@ -1,7 +1,10 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
 import { getCourse, getVideos, useContent, type VideoView } from "../store";
 import { ProtectedVideoPlayer, type PlayDenied } from "../components/ProtectedVideoPlayer";
 import { ExamTake } from "../components/ExamTake";
+import { CourseOutline, type LessonState } from "../components/CourseOutline";
+import { LessonRail } from "../components/LessonRail";
 import type { ExamKind } from "../lib/db/examsDb";
 import type { KtUser } from "../auth";
 import { useLang } from "../components/lang";
@@ -21,183 +24,6 @@ const WA = "https://wa.me/201042031062";
 /** Upper bound on resolving a lesson's DB row id. Past this the page shows a
  *  retryable error instead of an empty skeleton that never resolves. */
 const RESOLVE_TIMEOUT_MS = 12_000;
-
-function StatusIcon({ state }: { state: "current" | "done" | "locked" | "todo" }) {
-  if (state === "locked")
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-4 w-4 flex-none" style={{ color: "var(--muted)" }}>
-        <rect x="5" y="11" width="14" height="9" rx="2" />
-        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-      </svg>
-    );
-  if (state === "done")
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="var(--kt-teal)" strokeWidth="2.6" aria-hidden="true" className="h-4 w-4 flex-none">
-        <path d="M4 12.5 9.5 18 20 6.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-4 w-4 flex-none" style={{ color: state === "current" ? "var(--accent)" : "var(--muted)" }}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function LessonRow({
-  m,
-  i,
-  videos,
-  user,
-  slug,
-  idx,
-  open,
-  setOpen,
-  go,
-  minLabel,
-}: {
-  m: { t: string; d: string };
-  i: number;
-  videos: VideoView[];
-  user: KtUser;
-  slug: string;
-  idx: number;
-  open: number | null;
-  setOpen: (v: number | null) => void;
-  go: (i: number) => void;
-  minLabel: string;
-}) {
-  // Started (views>0) is NOT done — done requires a full genuine watch.
-  const st = !isUnlocked(user, slug, i)
-    ? "locked"
-    : isDone(user, slug, i)
-      ? i === idx ? "current" : "done"
-      : i === idx ? "current" : "todo";
-  const isOpen = open === i;
-  const canOpen = isUnlocked(user, slug, i);
-  return (
-    <div className="overflow-hidden rounded-xl">
-      <button
-        type="button"
-        disabled={!canOpen}
-        onClick={() => {
-          if (isOpen) {
-            setOpen(null);
-          } else {
-            setOpen(i);
-            if (i !== idx) go(i);
-          }
-        }}
-        aria-expanded={isOpen}
-        className="flex w-full items-center gap-2.5 px-3 py-3 text-start text-sm"
-        style={!canOpen ? { opacity: 0.65 } : undefined}
-      >
-        <StatusIcon state={st} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold" style={i === idx ? { color: "var(--accent)" } : undefined}>
-            {m.t}
-          </span>
-          <span className="mt-0.5 block text-xs" dir="ltr" style={{ color: "var(--muted)", fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>
-            {videos[i]?.mins ?? 10} {minLabel}
-          </span>
-        </span>
-      </button>
-      {isOpen && canOpen && (
-        <p className="px-3 pb-3 ps-9 text-[13px] leading-relaxed" style={{ color: "var(--muted)" }}>
-          {m.d}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function ContentList({
-  modules,
-  sections,
-  videos,
-  user,
-  slug,
-  idx,
-  open,
-  setOpen,
-  go,
-  minLabel,
-}: {
-  modules: { t: string; d: string }[];
-  sections: string[];
-  videos: VideoView[];
-  user: KtUser;
-  slug: string;
-  idx: number;
-  open: number | null;
-  setOpen: (v: number | null) => void;
-  go: (i: number) => void;
-  minLabel: string;
-}) {
-  // Consecutive lessons sharing a section header ("Month 1"…) collapse
-  // under it; empty section renders flat. Only the current lesson's
-  // section starts open — no sidebar traffic.
-  type Block = { key: string; title: string | null; items: number[] };
-  const blocks: Block[] = [];
-  modules.forEach((_, i) => {
-    const sec = (sections[i] ?? "").trim();
-    const last = blocks[blocks.length - 1];
-    if (sec !== "" && last && last.title === sec) {
-      last.items.push(i);
-    } else if (sec !== "") {
-      blocks.push({ key: `sec-${sec}-${i}`, title: sec, items: [i] });
-    } else if (last && last.title === null) {
-      last.items.push(i);
-    } else {
-      blocks.push({ key: `flat-${i}`, title: null, items: [i] });
-    }
-  });
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    const init: Record<string, boolean> = {};
-    for (const b of blocks) {
-      if (b.title !== null) init[b.key] = !b.items.includes(idx);
-    }
-    setCollapsed(init);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
-  const rowProps = { videos, user, slug, idx, open, setOpen, go, minLabel };
-  return (
-    <>
-      {blocks.map((b) =>
-        b.title === null ? (
-          <Fragment key={b.key}>
-            {b.items.map((i) => (
-              <LessonRow key={`${modules[i]?.t}-${i}`} m={modules[i]} i={i} {...rowProps} />
-            ))}
-          </Fragment>
-        ) : (
-          <div key={b.key} className="overflow-hidden rounded-xl border" style={{ borderColor: "var(--kt-line)" }}>
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => ({ ...c, [b.key]: !(c[b.key] ?? true) }))}
-              aria-expanded={!(collapsed[b.key] ?? true)}
-              className="flex w-full items-center justify-between gap-2 px-3 py-3 text-start text-sm font-bold"
-              style={{ fontFamily: "var(--font-display)", background: "var(--surface)" }}
-            >
-              <span className="truncate">{b.title}</span>
-              <span aria-hidden="true" style={{ color: "var(--muted)" }}>
-                {collapsed[b.key] ?? true ? "▸" : "▾"}
-              </span>
-            </button>
-            {!(collapsed[b.key] ?? true) && (
-              <div className="grid gap-1 p-1.5">
-                {b.items.map((i) => (
-                  <LessonRow key={`${modules[i]?.t}-${i}`} m={modules[i]} i={i} {...rowProps} />
-                ))}
-              </div>
-            )}
-          </div>
-        ),
-      )}
-    </>
-  );
-}
 
 /** Real exams/assignments attached to the lesson (structured content). */
 function LessonExams({ slug, idx }: { slug: string; idx: number }) {
@@ -338,7 +164,6 @@ export function Watch({  slug,
   useContent();
   const course = getCourse(lang, slug);
   const videos: VideoView[] = getVideos(slug);
-  const [open, setOpen] = useState<number | null>(null);
   const [plays, setPlays] = useState(0);
   const [, setDoneTick] = useState(0);
   const counted = useRef(false);
@@ -359,10 +184,29 @@ export function Watch({  slug,
   // completion. Seek jumps reset continuity, so scrubbing to the end grants
   // nothing (server re-validates against DB-side minutes).
   const watchAcc = useRef({ last: 0, total: 0 });
+  // Favorites live on the server. null = this database has no favorites yet,
+  // so the control stays hidden instead of offering a button that cannot save.
+  const [favoriteIds, setFavoriteIds] = useState<Set<number> | null>(null);
+  const [favError, setFavError] = useState(false);
 
   // Granted enrollment (or admin testing) unlocks content. Server RPCs
   // re-enforce sign-in + caps independently — this gate is UX only.
   const enrolled = !!user && !user.banned && (user.enrolled.includes(slug) || user.role === "admin");
+
+  useEffect(() => {
+    let alive = true;
+    void import("../lib/db/favoritesDb")
+      .then((m) => m.favoriteLessonIndexes(slug))
+      .then((list) => {
+        if (alive) setFavoriteIds(list === null ? null : new Set(list));
+      })
+      .catch(() => {
+        if (alive) setFavoriteIds(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
 
   useEffect(() => {
     if (ready && !user) {
@@ -402,7 +246,6 @@ export function Watch({  slug,
         setPlays((p) => Math.max(p, getViews(user, slug, video)));
       }
     }
-    setOpen(video);
     window.scrollTo(0, 0);
     let alive = true;
     // A resolve that never settles used to leave `resolving` stuck true forever:
@@ -498,56 +341,57 @@ export function Watch({  slug,
 
   if (!user) return null;
 
+  // The rail is the navigation of this view (the top bar steps aside on
+  // desktop), so every state of the page keeps it.
+  const shell = (body: ReactNode) => (
+    <main id="content" className="section">
+      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-6 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_380px] lg:gap-8 lg:px-8">
+        <LessonRail user={user} />
+        <div className="min-w-0">{body}</div>
+      </div>
+    </main>
+  );
+
   // Re-granted mid-session? The App refreshes grants on every navigation,
   // but a stale list must never blank-screen: say so with a retry.
   if (!enrolled) {
-    return (
-      <main id="content" className="section">
-        <div className="kt-wrap">
-          <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
-            <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noAccessT}</p>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noAccessD}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="btn btn-secondary mt-5"
-            >
-              {w.retryBtn}
-            </button>
-          </div>
-        </div>
-      </main>
+    return shell(
+      <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
+        <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noAccessT}</p>
+        <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noAccessD}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="btn btn-secondary mt-5"
+        >
+          {w.retryBtn}
+        </button>
+      </div>,
     );
   }
 
   // Missing course or zero lessons must NEVER white-screen: friendly panels.
   if (!course) {
-    return (
-      <main id="content" className="section">
-        <div className="kt-wrap">
-          <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
-            <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noCourseT}</p>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noCourseD}</p>
-            <a href="#/courses" className="btn btn-secondary mt-5">{w.backToCourse}</a>
-          </div>
-        </div>
-      </main>
+    return shell(
+      <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
+        <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noCourseT}</p>
+        <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noCourseD}</p>
+        <a href="#/courses" className="btn btn-secondary mt-5">{w.backToCourse}</a>
+      </div>,
     );
   }
   const total = course.modules.length;
   if (total === 0) {
-    return (
-      <main id="content" className="section">
-        <div className="kt-wrap">
-          <a href={`#/courses/${slug}`} className="text-sm font-bold" style={{ color: "var(--accent)" }}>
-            {w.backToCourse}
-          </a>
-          <div className="mt-5 rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
-            <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.emptyT}</p>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.emptyD}</p>
-          </div>
+    return shell(
+      <>
+        <a href={`#/courses/${slug}`} className="text-sm font-bold" style={{ color: "var(--accent)" }}>
+          {w.backToCourse}
+        </a>
+        <div className="mt-5 rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
+          <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.emptyT}</p>
+          <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.emptyD}</p>
         </div>
-      </main>
+      </>,
     );
   }
 
@@ -633,29 +477,100 @@ export function Watch({  slug,
     window.location.hash = `#/courses/${slug}/watch/${i}`;
   };
 
+  // Locked lessons stay disabled: the unlock chain has one owner, the server.
+  const stateOf = (i: number): LessonState => {
+    if (!isUnlocked(user, slug, i)) return "locked";
+    if (isDone(user, slug, i)) return i === idx ? "current" : "done";
+    return i === idx ? "current" : "todo";
+  };
+
+  const isFavorite = favoriteIds?.has(idx) ?? false;
+  const toggleFavorite = () => {
+    if (!videoId || !favoriteIds) return;
+    const on = !favoriteIds.has(idx);
+    const next = new Set(favoriteIds);
+    if (on) next.add(idx);
+    else next.delete(idx);
+    setFavoriteIds(next);
+    setFavError(false);
+    void import("../lib/db/favoritesDb")
+      .then((m) => m.setLessonFavorite(videoId, on))
+      .catch(() => {
+        setFavoriteIds(favoriteIds);
+        setFavError(true);
+      });
+  };
+
   return (
     <main id="content" className="section">
-      <div className="kt-wrap">
-        <a
-          href={`#/courses/${slug}`}
-          className="text-sm font-bold"
-          style={{ color: "var(--accent)" }}
-        >
-          {w.backToCourse}
-        </a>
+      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-6 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_380px] lg:gap-8 lg:px-8">
+        <LessonRail user={user} />
 
-        <div className="mt-6 grid items-start gap-10 lg:grid-cols-[1fr_320px]">
-          {/* MAIN */}
-          <div className="min-w-0">
-            <h1
-              className="text-2xl font-bold md:text-3xl"
-              style={{ fontFamily: "var(--font-display)" }}
+        {/* MAIN */}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <a
+              href={`#/courses/${slug}`}
+              className="inline-flex min-h-[44px] items-center text-sm font-bold"
+              style={{ color: "var(--accent)" }}
             >
-              {mod.t}
-            </h1>
-            <p className="mt-2 leading-relaxed" style={{ color: "var(--muted)" }}>
+              {w.backToCourse}
+            </a>
+            <div className="flex items-center gap-2">
+              <h1
+                className="text-2xl font-bold md:text-3xl"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {mod.t}
+              </h1>
+              {favoriteIds && (
+                <button
+                  type="button"
+                  onClick={toggleFavorite}
+                  disabled={!videoId}
+                  aria-pressed={isFavorite}
+                  aria-label={isFavorite ? w.removeFavorite : w.addFavorite}
+                  title={isFavorite ? w.removeFavorite : w.addFavorite}
+                  className="grid h-11 w-11 place-items-center rounded-full border transition-colors disabled:opacity-50"
+                  style={{
+                    borderColor: "var(--kt-line)",
+                    background: isFavorite ? "var(--accent-soft)" : "transparent",
+                    color: isFavorite ? "var(--accent)" : "var(--muted)",
+                  }}
+                >
+                  {isFavorite ? <IconHeartFilled size={20} aria-hidden="true" /> : <IconHeart size={20} stroke={1.8} aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+          </div>
+          {mod.d && (
+            <p className="mt-2 max-w-[70ch] leading-relaxed" style={{ color: "var(--muted)" }}>
               {mod.d}
             </p>
+          )}
+          {favoriteIds && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={toggleFavorite}
+                aria-pressed={isFavorite}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 text-[13px] font-bold transition-colors"
+                style={{
+                  borderColor: "var(--kt-line)",
+                  background: isFavorite ? "var(--accent-soft)" : "transparent",
+                  color: isFavorite ? "var(--accent)" : "var(--muted)",
+                }}
+              >
+                {isFavorite ? <IconHeartFilled size={16} aria-hidden="true" /> : <IconHeart size={16} stroke={1.8} aria-hidden="true" />}
+                {isFavorite ? w.removeFavorite : w.addFavorite}
+              </button>
+              {favError && (
+                <span className="text-[13px]" style={{ color: "var(--muted)" }}>
+                  {w.favoriteFail}
+                </span>
+              )}
+            </div>
+          )}
 
             <div className="mt-5">
               {sessionDead ? (
@@ -824,50 +739,28 @@ export function Watch({  slug,
             )}
           </div>
 
-          {/* MOBILE — course content always visible, no collapsing */}
-          <div className="rounded-[20px] border bg-white p-3 lg:hidden" style={{ borderColor: "var(--kt-line)" }}>
-            <p className="flex items-center gap-3 px-2 py-2 text-sm font-bold" style={{ fontFamily: "var(--font-display)" }}>
-              <span className="flex-1">{w.contentT} · {course.modules[idx]?.t}</span>
-            </p>
-            <div className="pt-1">
-              <ContentList
-                modules={course.modules}
-                sections={course.sections}
-                videos={videos}
-                user={user}
-                slug={slug}
-                idx={idx}
-                open={open}
-                setOpen={setOpen}
-                go={go}
-                minLabel={w.min}
-              />
-            </div>
-          </div>
-
-          {/* DESKTOP SIDEBAR — grid order flips it LTR/RTL automatically */}
-          <aside
-            className="hidden rounded-[20px] border bg-white p-3 lg:sticky lg:top-24 lg:block"
-            style={{ borderColor: "var(--kt-line)" }}
-            aria-label={w.contentT}
-          >
-            <p className="px-2 pb-2 pt-1 text-sm font-bold" style={{ fontFamily: "var(--font-display)" }}>
-              {w.contentT}
-            </p>
-            <ContentList
-              modules={course.modules}
-              sections={course.sections}
-              videos={videos}
-              user={user}
-              slug={slug}
-              idx={idx}
-              open={open}
-              setOpen={setOpen}
-              go={go}
-              minLabel={w.min}
-            />
-          </aside>
-        </div>
+        {/* CURRICULUM — subjects and their progress */}
+        <aside className="lg:sticky lg:top-6">
+          <CourseOutline
+            modules={course.modules}
+            sections={course.sections}
+            videos={videos}
+            labels={{
+              lessonsT: w.lessonsT,
+              progressT: w.progressT,
+              min: w.min,
+              assignT: w.assignL,
+              examT: w.examL,
+              lockedT: w.rowLockedT,
+              doneT: w.rowDoneT,
+              currentT: w.rowCurrentT,
+              subjectListT: w.subjectListT,
+            }}
+            currentIndex={idx}
+            stateOf={stateOf}
+            onOpen={go}
+          />
+        </aside>
       </div>
     </main>
   );

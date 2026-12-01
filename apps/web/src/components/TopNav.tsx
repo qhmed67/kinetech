@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Seek } from "@/components/ui/seek-search";
 import { initialsOf, type KtUser } from "../auth";
-import { isSupabaseConfigured } from "../lib/db/env";
-import { readSeenSessionsIso, SESSIONS_SEEN_EVENT } from "../lib/seen";
-import { mergeActivity } from "../lib/seen";
+import { NotificationBell } from "./NotificationBell";
 import { useLang } from "./lang";
 
 function sectionFor(query: string): string | null {
@@ -30,88 +28,7 @@ export function TopNav({
 }) {
   const { lang, t, toggle } = useLang();
   const [menu, setMenu] = useState(false);
-  const [bell, setBell] = useState(false);
-  const [liveNotifs, setLiveNotifs] = useState<{ id: string; title: string; message: string; is_read: boolean; created_at: string }[] | null>(null);
-  const [liveSessions, setLiveSessions] = useState<{ id: string; title: string; date: string }[] | null>(null);
-  // Recount the badge when another view marks sessions seen (same-tab
-  // storage events don't fire — the marker module dispatches this instead).
-  const [, setSeenTick] = useState(0);
-  useEffect(() => {
-    const onSeen = () => setSeenTick((t) => t + 1);
-    window.addEventListener(SESSIONS_SEEN_EVENT, onSeen);
-    return () => window.removeEventListener(SESSIONS_SEEN_EVENT, onSeen);
-  }, []);
-  const bellBoxRef = useRef<HTMLDivElement>(null);
 
-  // Modern dropdown behavior: outside click or Escape dismisses.
-  useEffect(() => {
-    if (!bell) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!bellBoxRef.current?.contains(e.target as Node)) setBell(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setBell(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [bell]);
-
-  // Live notifications + lesson sessions (server truth). Null = loading/offline.
-  // Refetches when the bell opens too — a notice landing mid-session must
-  // appear without a full reload.
-  useEffect(() => {
-    if (!isSupabaseConfigured() || !user) {
-      setLiveNotifs(null);
-      setLiveSessions(null);
-      return;
-    }
-    let alive = true;
-    void import("../lib/db/activityDb")
-      .then((m) => Promise.all([m.getNotifications(5), m.getUpcomingSessions(5)]))
-      .then(([notifs, sessions]) => {
-        if (alive) {
-          setLiveNotifs(notifs);
-          setLiveSessions(sessions);
-        }
-      })
-      .catch(() => {
-        if (alive) {
-          setLiveNotifs([]);
-          setLiveSessions([]);
-        }
-      });
-    return () => {
-      alive = false;
-    };
-  }, [user?.email, bell]);
-
-  const notifUnread = liveNotifs === null ? 0 : liveNotifs.filter((n) => !n.is_read).length;
-  // Lessons badge: rows newer than the last seen marker (null marker = 0,
-  // so first run never blasts; the overview visit below starts counting).
-  const seenIso = readSeenSessionsIso();
-  const newSessions = liveSessions === null || seenIso === null
-    ? 0
-    : liveSessions.filter((s) => s.date > seenIso).length;
-  const unread = notifUnread + newSessions;
-  // Merged preview feed: sessions + general interleaved by recency (FIFO),
-  // top 3 only — the bell is a preview, widgets are the full centers.
-  const feed = mergeActivity(liveSessions ?? [], liveNotifs ?? [], 3, seenIso);
-  const openBell = () => {
-    setBell((v) => !v);
-    setMenu(false);
-    if (liveNotifs !== null && liveNotifs.some((n) => !n.is_read)) {
-      void import("../lib/db/activityDb")
-        .then((m) => m.markNotificationsRead())
-        .then(() => setLiveNotifs((cur) => (cur ?? []).map((n) => ({ ...n, is_read: true }))))
-        .catch(() => {
-          /* badge stays */
-        });
-    }
-  };
   const [drawer, setDrawer] = useState(false);
   const [shown, setShown] = useState(false);
 
@@ -223,89 +140,16 @@ export function TopNav({
             {t.toggle}
           </button>
           {user ? (
-            <div className="relative" ref={bellBoxRef}>
-              <button
-                type="button"
-                onClick={openBell}
-                aria-label={t.dashboard.notifT}
-                className="relative hidden h-11 w-11 place-items-center rounded-full sm:grid"
-                style={{
-                  border: "1px solid var(--border)",
-                  background: "var(--accent-soft)",
-                  color: "var(--accent)",
-                }}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true" className={`h-5 w-5 ${unread > 0 ? "bell-ring" : ""}`}>
-                  <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6" />
-                  <path d="M10 20a2 2 0 0 0 4 0" />
-                </svg>
-                {unread > 0 && (
-                  <span
-                    className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white"
-                    style={{ background: "#B3261E" }}
-                  >
-                    {unread}
-                  </span>
-                )}
-              </button>
-              <AnimatePresence>
-              {bell && (
-                <motion.div
-                  role="menu"
-                  initial={{ opacity: 0, scale: 0.9, y: -8 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.94, y: -4 }}
-                  transition={{ type: "spring", stiffness: 480, damping: 28 }}
-                  className="absolute end-0 top-full z-[120] mt-2 max-h-[60vh] w-72 overflow-y-auto rounded-2xl border bg-white shadow-xl ltr:origin-top-right rtl:origin-top-left"
-                  style={{ borderColor: "var(--kt-line)" }}
-                >
-                  {liveSessions === null || liveNotifs === null ? (
-                    <ul className="mt-3 grid gap-2" aria-label="loading">
-                      {[0, 1].map((i) => (
-                        <li key={i} className="animate-pulse rounded-xl p-5 text-sm" style={{ background: "var(--surface)" }} />
-                      ))}
-                    </ul>
-                  ) : feed.length === 0 ? (
-                    <p
-                      className="px-4 py-3 text-[13px] leading-snug"
-                      style={{ color: "var(--muted)" }}
-                    >
-                      {t.dashboard.notifEmpty}
-                    </p>
-                  ) : (
-                    feed.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => {
-                          setBell(false);
-                          window.location.hash = "#/dashboard";
-                        }}
-                        className="flex w-full items-start gap-2.5 border-b px-4 py-3 text-start text-[13px] leading-snug last:border-0 hover:bg-neutral-50"
-                        style={{ borderColor: "var(--kt-line)", opacity: f.unread ? 1 : 0.7 }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mt-1.5 h-2 w-2 flex-none rounded-full"
-                          style={{ background: f.unread ? "var(--kt-teal)" : "var(--kt-line)" }}
-                        />
-                        <span>
-                          <span className="block font-bold">{f.title}</span>
-                          {f.message && <span className="block">{f.message}</span>}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </motion.div>
-              )}
-              </AnimatePresence>
-            </div>
+            <NotificationBell
+              user={user}
+              className="relative hidden h-11 w-11 place-items-center rounded-full sm:grid"
+            />
           ) : null}
           {user ? (
             <div className="relative">
               <button
                 type="button"
-                onClick={() => { setMenu((v) => !v); setBell(false); }}
+                onClick={() => setMenu((v) => !v)}
                 onBlur={(e) => {
                   if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node))
                     setMenu(false);
