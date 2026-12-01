@@ -1,219 +1,223 @@
 import { useMemo, useState } from "react";
-import { IconChevronDown, IconChevronUp, IconCircleCheck, IconLock, IconPlayerPlayFilled } from "@tabler/icons-react";
+import {
+  IconChevronDown,
+  IconChevronUp,
+  IconCircleCheck,
+  IconLock,
+  IconPlayerPlayFilled,
+} from "@tabler/icons-react";
 import { groupLessons } from "../lib/outline";
-import type { VideoView } from "../store";
 
 export type LessonState = "current" | "done" | "locked" | "todo";
 
 export type OutlineLabels = {
   lessonsT: string;
   progressT: string;
-  min: string;
-  assignT: string;
-  examT: string;
+  watchT: string;
   lockedT: string;
   doneT: string;
-  currentT: string;
-  subjectListT: string;
 };
 
 function StatusGlyph({ state }: { state: LessonState }) {
   if (state === "locked") return <IconLock size={18} stroke={1.8} aria-hidden="true" />;
-  if (state === "done") return <IconCircleCheck size={18} stroke={1.9} aria-hidden="true" />;
-  return <IconPlayerPlayFilled size={18} aria-hidden="true" />;
+  if (state === "done") return <IconCircleCheck size={19} stroke={1.9} aria-hidden="true" />;
+  return <IconPlayerPlayFilled size={17} aria-hidden="true" />;
 }
 
 function LessonRow({
   index,
   title,
-  mins,
-  hasAssign,
-  hasExam,
   state,
   labels,
   onOpen,
 }: {
   index: number;
   title: string;
-  mins: number;
-  hasAssign: boolean;
-  hasExam: boolean;
   state: LessonState;
   labels: OutlineLabels;
   onOpen: (index: number) => void;
 }) {
   const locked = state === "locked";
-  const glyphColor =
-    state === "done" ? "var(--kt-teal)" : state === "current" ? "var(--accent)" : "var(--muted)";
-  const stateLabel =
-    state === "locked" ? labels.lockedT : state === "done" ? labels.doneT : state === "current" ? labels.currentT : "";
+  const badge = locked ? labels.lockedT : state === "done" ? labels.doneT : labels.watchT;
 
   return (
-    <li>
+    <li className="relative min-w-0">
       <button
         type="button"
         disabled={locked}
         onClick={() => onOpen(index)}
-        title={stateLabel || title}
-        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-colors"
+        aria-current={state === "current" ? "true" : undefined}
+        className="flex w-full min-w-0 items-center gap-3 rounded-[12px] px-2.5 py-2.5 text-start transition-colors hover:bg-white disabled:cursor-not-allowed disabled:hover:bg-transparent"
         style={{
-          borderBottom: state === "current" ? "2px solid var(--accent)" : "2px solid transparent",
-          opacity: locked ? 0.6 : 1,
+          background: "color-mix(in srgb, var(--kt-line) 58%, white)",
+          opacity: locked ? 0.55 : 1,
         }}
       >
-        <span className="flex flex-none" style={{ color: glyphColor }}>
+        <span
+          aria-hidden="true"
+          className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white"
+          style={{ color: "var(--kt-deep)" }}
+        >
           <StatusGlyph state={state} />
         </span>
-        <span className="min-w-0 flex-1">
-          <span
-            className="block truncate text-sm"
-            style={{
-              color: state === "current" ? "var(--accent)" : "var(--fg)",
-              fontWeight: state === "current" ? 700 : 500,
-            }}
-          >
-            {title}
-          </span>
+        <span className="min-w-0 flex-1 truncate text-[16px] font-bold" style={{ color: "var(--fg)" }}>
+          {title}
         </span>
-        {hasAssign && (
-          <span
-            className="flex-none rounded-full px-2 py-0.5 text-[11px] font-bold"
-            style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            {labels.assignT}
-          </span>
-        )}
-        {hasExam && (
-          <span
-            className="flex-none rounded-full px-2 py-0.5 text-[11px] font-bold"
-            style={{ background: "var(--teal-soft)", color: "var(--kt-deep)" }}
-          >
-            {labels.examT}
-          </span>
-        )}
         <span
-          className="num flex-none text-xs"
-          dir="ltr"
-          style={{ color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}
+          className="flex-none rounded-[8px] px-2.5 py-1 text-[12px] font-bold text-white"
+          style={{ background: "var(--kt-deep)" }}
         >
-          {mins} {labels.min}
+          {badge}
         </span>
       </button>
+      {state === "current" && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 bottom-0 h-[3px] rounded-full"
+          style={{ background: "var(--accent)" }}
+        />
+      )}
     </li>
   );
 }
 
+function LessonRows({
+  items,
+  modules,
+  labels,
+  stateOf,
+  onOpen,
+}: {
+  items: number[];
+  modules: { t: string; d: string }[];
+  labels: OutlineLabels;
+  stateOf: (index: number) => LessonState;
+  onOpen: (index: number) => void;
+}) {
+  return (
+    <ul className="grid min-w-0 gap-2">
+      {items.map((i) => (
+        <LessonRow
+          key={i}
+          index={i}
+          title={modules[i]?.t ?? ""}
+          state={stateOf(i)}
+          labels={labels}
+          onOpen={onOpen}
+        />
+      ))}
+    </ul>
+  );
+}
+
 /**
- * Course curriculum for the lesson view: the lessons of the active subject on
- * top, every subject with its progress below. Server-locked lessons stay
- * disabled so the unlock chain keeps its single owner.
+ * Course curriculum for the lesson view: one accordion widget per subject,
+ * and its lessons open directly beneath that widget. The subject of the open
+ * lesson starts expanded; a subject with no name stays a flat, always-visible
+ * list so its lessons can never be lost.
  */
 export function CourseOutline({
   modules,
   sections,
-  videos,
   labels,
   currentIndex,
   stateOf,
+  doneOf,
   onOpen,
 }: {
   modules: { t: string; d: string }[];
   sections: string[];
-  videos: VideoView[];
   labels: OutlineLabels;
   currentIndex: number;
   stateOf: (index: number) => LessonState;
+  doneOf: (index: number) => boolean;
   onOpen: (index: number) => void;
 }) {
   const groups = useMemo(() => groupLessons(sections), [sections]);
-  const subjects = useMemo(() => groups.filter((g) => g.title !== ""), [groups]);
-  const flat = useMemo(
-    () => groups.filter((g) => g.title === "").flatMap((g) => g.items),
-    [groups],
-  );
-
-  const currentKey = subjects.find((g) => g.items.includes(currentIndex))?.key ?? "";
-  // The student may browse another subject; the choice holds until the lesson
-  // changes, then the subject of the open lesson wins again.
   const [pick, setPick] = useState<{ at: number; key: string } | null>(null);
-  const activeKey = pick && pick.at === currentIndex ? pick.key : currentKey;
-
-  const active = subjects.find((g) => g.key === activeKey) ?? subjects[0];
-  const shown = [...(active?.items ?? []), ...flat];
-
-  const doneIn = (items: number[]) => items.filter((i) => stateOf(i) === "done").length;
-  const doneAll = doneIn(modules.map((_, i) => i));
+  const currentKey = groups.find((g) => g.title !== "" && g.items.includes(currentIndex))?.key ?? "";
+  // The student may open another subject; that choice holds until the lesson
+  // changes, then the subject of the open lesson wins again.
+  const openKey = pick && pick.at === currentIndex ? pick.key : currentKey;
 
   return (
-    <div className="rounded-[20px] border bg-white p-3" style={{ borderColor: "var(--kt-line)" }}>
-      <div className="flex items-center justify-between gap-3 px-2 pb-2 pt-1">
-        <h2 className="text-sm font-bold" style={{ fontFamily: "var(--font-display)" }}>
-          {labels.lessonsT}
-        </h2>
-        <span
-          className="num text-xs"
-          style={{ color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}
-          aria-label={labels.progressT}
-        >
-          {doneAll} / {modules.length}
-        </span>
-      </div>
+    <section
+      aria-label={labels.lessonsT}
+      className="min-w-0 rounded-[24px] border bg-white p-4 sm:p-5"
+      style={{ borderColor: "var(--kt-line)" }}
+    >
+      <h2 className="px-1 text-[24px] font-bold" style={{ fontFamily: "var(--font-display)", color: "var(--fg)" }}>
+        {labels.lessonsT}
+      </h2>
 
-      <ul className="grid gap-0.5">
-        {shown.map((i) => {
-          const v = videos[i];
+      <div className="mt-4 grid gap-3">
+        {groups.map((g) => {
+          if (g.title === "") {
+            return (
+              <LessonRows
+                key={g.key}
+                items={g.items}
+                modules={modules}
+                labels={labels}
+                stateOf={stateOf}
+                onOpen={onOpen}
+              />
+            );
+          }
+
+          const open = openKey === g.key;
+          const done = g.items.reduce((n, i) => n + (doneOf(i) ? 1 : 0), 0);
+          const progress = `${done}/${g.items.length}`;
+
           return (
-            <LessonRow
-              key={`${modules[i]?.t ?? ""}-${i}`}
-              index={i}
-              title={modules[i]?.t ?? ""}
-              mins={v?.mins ?? 10}
-              hasAssign={!!v?.assign}
-              hasExam={!!v?.exam}
-              state={stateOf(i)}
-              labels={labels}
-              onOpen={onOpen}
-            />
+            <div key={g.key} className="grid min-w-0 gap-2">
+              <button
+                type="button"
+                onClick={() => setPick({ at: currentIndex, key: open ? "" : g.key })}
+                aria-expanded={open}
+                className="flex w-full min-w-0 items-center gap-3 rounded-[16px] px-4 py-3.5 text-start transition-colors"
+                style={{
+                  background: open ? "var(--kt-deep)" : "color-mix(in srgb, var(--kt-line) 55%, white)",
+                  color: open ? "#fff" : "var(--fg)",
+                }}
+              >
+                <span className="min-w-0 flex-1 truncate text-[16px] font-bold">{g.title}</span>
+                {!open && (
+                  <span
+                    className="num flex-none text-[14px] font-bold"
+                    dir="ltr"
+                    aria-label={`${labels.progressT}: ${progress}`}
+                    style={{ color: "var(--fg)" }}
+                  >
+                    ({progress})
+                  </span>
+                )}
+                <span
+                  aria-hidden="true"
+                  className="grid h-8 w-8 flex-none place-items-center rounded-full"
+                  style={{
+                    background: open
+                      ? "color-mix(in srgb, var(--kt-deep) 72%, white)"
+                      : "var(--kt-deep)",
+                    color: "#fff",
+                  }}
+                >
+                  {open ? <IconChevronDown size={16} stroke={2} /> : <IconChevronUp size={16} stroke={2} />}
+                </span>
+              </button>
+              {open && (
+                <LessonRows
+                  items={g.items}
+                  modules={modules}
+                  labels={labels}
+                  stateOf={stateOf}
+                  onOpen={onOpen}
+                />
+              )}
+            </div>
           );
         })}
-      </ul>
-
-      {subjects.length > 1 && (
-        <ul className="mt-3 grid gap-2" aria-label={labels.subjectListT}>
-          {subjects.map((g) => {
-            const isActive = g.key === active?.key;
-            return (
-              <li key={g.key}>
-                <button
-                  type="button"
-                  onClick={() => setPick({ at: currentIndex, key: g.key })}
-                  aria-pressed={isActive}
-                  className="flex w-full items-center justify-between gap-3 rounded-[18px] px-3 py-2.5 text-start transition-colors"
-                  style={{ background: isActive ? "var(--surface)" : "transparent" }}
-                >
-                  <span
-                    className="truncate text-sm font-bold"
-                    style={{ fontFamily: "var(--font-display)", color: isActive ? "var(--fg)" : "var(--muted)" }}
-                  >
-                    {g.title}
-                  </span>
-                  <span className="flex flex-none items-center gap-2">
-                    <span
-                      className="num text-xs"
-                      style={{ color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}
-                    >
-                      {doneIn(g.items)} / {g.items.length}
-                    </span>
-                    <span aria-hidden="true" style={{ color: "var(--muted)" }}>
-                      {isActive ? <IconChevronDown size={16} stroke={1.8} /> : <IconChevronUp size={16} stroke={1.8} />}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+      </div>
+    </section>
   );
 }

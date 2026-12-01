@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
+import { IconArrowLeft, IconCheck, IconShare2 } from "@tabler/icons-react";
 import { getCourse, getVideos, useContent, type VideoView } from "../store";
 import { ProtectedVideoPlayer, type PlayDenied } from "../components/ProtectedVideoPlayer";
 import { ExamTake } from "../components/ExamTake";
@@ -184,29 +184,11 @@ export function Watch({  slug,
   // completion. Seek jumps reset continuity, so scrubbing to the end grants
   // nothing (server re-validates against DB-side minutes).
   const watchAcc = useRef({ last: 0, total: 0 });
-  // Favorites live on the server. null = this database has no favorites yet,
-  // so the control stays hidden instead of offering a button that cannot save.
-  const [favoriteIds, setFavoriteIds] = useState<Set<number> | null>(null);
-  const [favError, setFavError] = useState(false);
+  const [shared, setShared] = useState(false);
 
   // Granted enrollment (or admin testing) unlocks content. Server RPCs
   // re-enforce sign-in + caps independently — this gate is UX only.
   const enrolled = !!user && !user.banned && (user.enrolled.includes(slug) || user.role === "admin");
-
-  useEffect(() => {
-    let alive = true;
-    void import("../lib/db/favoritesDb")
-      .then((m) => m.favoriteLessonIndexes(slug))
-      .then((list) => {
-        if (alive) setFavoriteIds(list === null ? null : new Set(list));
-      })
-      .catch(() => {
-        if (alive) setFavoriteIds(null);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [slug]);
 
   useEffect(() => {
     if (ready && !user) {
@@ -342,12 +324,34 @@ export function Watch({  slug,
   if (!user) return null;
 
   // The rail is the navigation of this view (the top bar steps aside on
-  // desktop), so every state of the page keeps it.
-  const shell = (body: ReactNode) => (
-    <main id="content" className="section">
-      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-6 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_380px] lg:gap-8 lg:px-8">
+  // desktop), so every state of the page keeps it. The curriculum is passed
+  // separately so it can sit on the end side while the lesson keeps the room.
+  const shell = (body: ReactNode, outline?: ReactNode) => (
+    <main
+      id="content"
+      className="min-h-dvh w-full"
+      style={{ background: "color-mix(in srgb, var(--kt-line) 55%, white)" }}
+    >
+      <div className="flex w-full items-start">
         <LessonRail user={user} />
-        <div className="min-w-0">{body}</div>
+        <div className="mx-auto min-w-0 w-full max-w-[1680px] flex-1 px-4 pb-16 pt-5 sm:px-6 lg:px-5">
+          <div
+            className={
+              outline
+                ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_clamp(300px,31vw,480px)] xl:gap-10"
+                : ""
+            }
+          >
+            <div className="min-w-0">{body}</div>
+            {/* 28px puts the outline heading on the same line as the lesson title;
+                the card is static on purpose so it scrolls with the page. */}
+            {outline && (
+              <aside className="min-w-0 self-start xl:mt-7">
+                {outline}
+              </aside>
+            )}
+          </div>
+        </div>
       </div>
     </main>
   );
@@ -484,95 +488,59 @@ export function Watch({  slug,
     return i === idx ? "current" : "todo";
   };
 
-  const isFavorite = favoriteIds?.has(idx) ?? false;
-  const toggleFavorite = () => {
-    if (!videoId || !favoriteIds) return;
-    const on = !favoriteIds.has(idx);
-    const next = new Set(favoriteIds);
-    if (on) next.add(idx);
-    else next.delete(idx);
-    setFavoriteIds(next);
-    setFavError(false);
-    void import("../lib/db/favoritesDb")
-      .then((m) => m.setLessonFavorite(videoId, on))
+  // Done is server truth; the outline uses it for per-subject progress.
+  const doneOf = (i: number) => isDone(user, slug, i);
+
+  const shareLesson = () => {
+    const copied = navigator.clipboard?.writeText(window.location.href);
+    if (!copied) return;
+    void copied
+      .then(() => {
+        setShared(true);
+        window.setTimeout(() => setShared(false), 2000);
+      })
       .catch(() => {
-        setFavoriteIds(favoriteIds);
-        setFavError(true);
+        /* clipboard blocked: leave the control unchanged */
       });
   };
 
-  return (
-    <main id="content" className="section">
-      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-6 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_380px] lg:gap-8 lg:px-8">
-        <LessonRail user={user} />
+  return shell(
+    <>
+      <a
+        href={`#/courses/${slug}`}
+        className="inline-flex min-h-[40px] items-center gap-2 text-sm font-bold"
+        style={{ color: "var(--muted)" }}
+      >
+        <IconArrowLeft size={18} stroke={1.8} aria-hidden="true" className="rtl:rotate-180" />
+        {w.backToCourse}
+      </a>
 
-        {/* MAIN */}
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <a
-              href={`#/courses/${slug}`}
-              className="inline-flex min-h-[44px] items-center text-sm font-bold"
-              style={{ color: "var(--accent)" }}
-            >
-              {w.backToCourse}
-            </a>
-            <div className="flex items-center gap-2">
-              <h1
-                className="text-2xl font-bold md:text-3xl"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {mod.t}
-              </h1>
-              {favoriteIds && (
-                <button
-                  type="button"
-                  onClick={toggleFavorite}
-                  disabled={!videoId}
-                  aria-pressed={isFavorite}
-                  aria-label={isFavorite ? w.removeFavorite : w.addFavorite}
-                  title={isFavorite ? w.removeFavorite : w.addFavorite}
-                  className="grid h-11 w-11 place-items-center rounded-full border transition-colors disabled:opacity-50"
-                  style={{
-                    borderColor: "var(--kt-line)",
-                    background: isFavorite ? "var(--accent-soft)" : "transparent",
-                    color: isFavorite ? "var(--accent)" : "var(--muted)",
-                  }}
-                >
-                  {isFavorite ? <IconHeartFilled size={20} aria-hidden="true" /> : <IconHeart size={20} stroke={1.8} aria-hidden="true" />}
-                </button>
-              )}
-            </div>
-          </div>
-          {mod.d && (
-            <p className="mt-2 max-w-[70ch] leading-relaxed" style={{ color: "var(--muted)" }}>
-              {mod.d}
-            </p>
-          )}
-          {favoriteIds && (
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={toggleFavorite}
-                aria-pressed={isFavorite}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 text-[13px] font-bold transition-colors"
-                style={{
-                  borderColor: "var(--kt-line)",
-                  background: isFavorite ? "var(--accent-soft)" : "transparent",
-                  color: isFavorite ? "var(--accent)" : "var(--muted)",
-                }}
-              >
-                {isFavorite ? <IconHeartFilled size={16} aria-hidden="true" /> : <IconHeart size={16} stroke={1.8} aria-hidden="true" />}
-                {isFavorite ? w.removeFavorite : w.addFavorite}
-              </button>
-              {favError && (
-                <span className="text-[13px]" style={{ color: "var(--muted)" }}>
-                  {w.favoriteFail}
-                </span>
-              )}
-            </div>
-          )}
+      <div className="mt-2 flex items-start justify-between gap-4">
+        <h1
+          className="min-w-0 text-2xl font-bold leading-tight md:text-[32px]"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          {mod.t}
+        </h1>
+        <button
+          type="button"
+          onClick={shareLesson}
+          aria-label={shared ? w.shareCopied : w.shareT}
+          title={shared ? w.shareCopied : w.shareT}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-white"
+          style={{ color: "var(--muted)" }}
+        >
+          {shared ? <IconCheck size={20} aria-hidden="true" /> : <IconShare2 size={20} stroke={1.8} aria-hidden="true" />}
+        </button>
+        <span role="status" className="sr-only">
+          {shared ? w.shareCopied : ""}
+        </span>
+      </div>
 
-            <div className="mt-5">
+      <div
+        className="mt-5 rounded-[24px] border bg-white p-2.5 sm:p-3"
+        style={{ borderColor: "var(--kt-line)" }}
+      >
               {sessionDead ? (
                 <div
                   className="rounded-[20px] border p-8 text-center"
@@ -701,7 +669,13 @@ export function Watch({  slug,
                   onSessionDead={onSessionDead}
                 />
               )}
-            </div>
+      </div>
+
+      {mod.d && (
+        <p className="mt-4 max-w-[70ch] text-[15px] leading-relaxed" style={{ color: "var(--muted)" }}>
+          {mod.d}
+        </p>
+      )}
 
             {unlocked && (
               <p className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-bold" style={{
@@ -737,31 +711,22 @@ export function Watch({  slug,
                 </div>
               </div>
             )}
-          </div>
+    </>,
 
-        {/* CURRICULUM — subjects and their progress */}
-        <aside className="lg:sticky lg:top-6">
-          <CourseOutline
-            modules={course.modules}
-            sections={course.sections}
-            videos={videos}
-            labels={{
-              lessonsT: w.lessonsT,
-              progressT: w.progressT,
-              min: w.min,
-              assignT: w.assignL,
-              examT: w.examL,
-              lockedT: w.rowLockedT,
-              doneT: w.rowDoneT,
-              currentT: w.rowCurrentT,
-              subjectListT: w.subjectListT,
-            }}
-            currentIndex={idx}
-            stateOf={stateOf}
-            onOpen={go}
-          />
-        </aside>
-      </div>
-    </main>
+    <CourseOutline
+      modules={course.modules}
+      sections={course.sections}
+      labels={{
+        lessonsT: w.lessonsT,
+        progressT: w.progressT,
+        watchT: w.watchBtn,
+        lockedT: w.rowLockedT,
+        doneT: w.rowDoneT,
+      }}
+      currentIndex={idx}
+      stateOf={stateOf}
+      doneOf={doneOf}
+      onOpen={go}
+    />,
   );
 }
