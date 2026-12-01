@@ -342,12 +342,32 @@ export function Watch({  slug,
   if (!user) return null;
 
   // The rail is the navigation of this view (the top bar steps aside on
-  // desktop), so every state of the page keeps it.
-  const shell = (body: ReactNode) => (
-    <main id="content" className="section">
-      <div className="mx-auto grid w-full max-w-[1560px] items-start gap-6 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_380px] lg:gap-8 lg:px-8">
+  // desktop), so every state of the page keeps it. The curriculum is passed
+  // separately so it can sit on the end side while the lesson keeps the room.
+  const shell = (body: ReactNode, outline?: ReactNode) => (
+    <main
+      id="content"
+      className="min-h-dvh w-full"
+      style={{ background: "color-mix(in srgb, var(--kt-line) 55%, white)" }}
+    >
+      <div className="flex w-full items-start">
         <LessonRail user={user} />
-        <div className="min-w-0">{body}</div>
+        <div className="mx-auto min-w-0 w-full max-w-[1680px] flex-1 px-4 pb-16 pt-5 sm:px-6 lg:px-5">
+          <div
+            className={
+              outline
+                ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_clamp(300px,31vw,480px)] xl:gap-10"
+                : ""
+            }
+          >
+            <div className="min-w-0">{body}</div>
+            {outline && (
+              <aside className="min-w-0 xl:sticky xl:top-5 xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto xl:overscroll-contain [scrollbar-width:thin]">
+                {outline}
+              </aside>
+            )}
+          </div>
+        </div>
       </div>
     </main>
   );

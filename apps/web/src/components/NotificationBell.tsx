@@ -16,9 +16,11 @@ type Session = { id: string; title: string; date: string };
 export function NotificationBell({
   user,
   className = "relative grid h-11 w-11 place-items-center rounded-full",
+  placement = "bottom",
 }: {
   user: KtUser | null;
   className?: string;
+  placement?: "bottom" | "top";
 }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
@@ -137,7 +139,9 @@ export function NotificationBell({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: -4 }}
             transition={{ type: "spring", stiffness: 480, damping: 28 }}
-            className="absolute end-0 top-full z-[120] mt-2 max-h-[60vh] w-72 overflow-y-auto rounded-2xl border bg-white shadow-xl ltr:origin-top-right rtl:origin-top-left"
+            className={`absolute end-0 z-[120] max-h-[60vh] w-72 overflow-y-auto rounded-2xl border bg-white shadow-xl ltr:origin-top-right rtl:origin-top-left ${
+              placement === "top" ? "bottom-full mb-2 origin-bottom" : "top-full mt-2"
+            }`}
             style={{ borderColor: "var(--kt-line)" }}
           >
             {sessions === null || notifications === null ? (

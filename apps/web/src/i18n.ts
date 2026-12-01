@@ -398,6 +398,8 @@ const en = {
     addFavorite: "Add to favorites",
     removeFavorite: "Remove from favorites",
     favoriteFail: "Could not save the favorite. Check your connection and try again.",
+    shareT: "Share lesson",
+    shareCopied: "Link copied",
   },
   rail: {
     title: "Main navigation",
@@ -1315,6 +1317,8 @@ const ar: Strings = {
     addFavorite: "إضافة إلى المفضلة",
     removeFavorite: "إزالة من المفضلة",
     favoriteFail: "مقدرناش نحفظ المفضلة. اتأكد من النت وجرب تاني.",
+    shareT: "شارك الدرس",
+    shareCopied: "اتنسخ الرابط",
   },
   rail: {
     title: "القائمة الرئيسية",
