@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getCourse, getVideos, useContent, type VideoView } from "../store";
 import { ProtectedVideoPlayer, type PlayDenied } from "../components/ProtectedVideoPlayer";
 import { ExamTake } from "../components/ExamTake";
+import { CourseOutline, type LessonState } from "../components/CourseOutline";
 import type { ExamKind } from "../lib/db/examsDb";
 import type { KtUser } from "../auth";
 import { useLang } from "../components/lang";
@@ -21,183 +22,6 @@ const WA = "https://wa.me/201042031062";
 /** Upper bound on resolving a lesson's DB row id. Past this the page shows a
  *  retryable error instead of an empty skeleton that never resolves. */
 const RESOLVE_TIMEOUT_MS = 12_000;
-
-function StatusIcon({ state }: { state: "current" | "done" | "locked" | "todo" }) {
-  if (state === "locked")
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-4 w-4 flex-none" style={{ color: "var(--muted)" }}>
-        <rect x="5" y="11" width="14" height="9" rx="2" />
-        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-      </svg>
-    );
-  if (state === "done")
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="var(--kt-teal)" strokeWidth="2.6" aria-hidden="true" className="h-4 w-4 flex-none">
-        <path d="M4 12.5 9.5 18 20 6.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-4 w-4 flex-none" style={{ color: state === "current" ? "var(--accent)" : "var(--muted)" }}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function LessonRow({
-  m,
-  i,
-  videos,
-  user,
-  slug,
-  idx,
-  open,
-  setOpen,
-  go,
-  minLabel,
-}: {
-  m: { t: string; d: string };
-  i: number;
-  videos: VideoView[];
-  user: KtUser;
-  slug: string;
-  idx: number;
-  open: number | null;
-  setOpen: (v: number | null) => void;
-  go: (i: number) => void;
-  minLabel: string;
-}) {
-  // Started (views>0) is NOT done — done requires a full genuine watch.
-  const st = !isUnlocked(user, slug, i)
-    ? "locked"
-    : isDone(user, slug, i)
-      ? i === idx ? "current" : "done"
-      : i === idx ? "current" : "todo";
-  const isOpen = open === i;
-  const canOpen = isUnlocked(user, slug, i);
-  return (
-    <div className="overflow-hidden rounded-xl">
-      <button
-        type="button"
-        disabled={!canOpen}
-        onClick={() => {
-          if (isOpen) {
-            setOpen(null);
-          } else {
-            setOpen(i);
-            if (i !== idx) go(i);
-          }
-        }}
-        aria-expanded={isOpen}
-        className="flex w-full items-center gap-2.5 px-3 py-3 text-start text-sm"
-        style={!canOpen ? { opacity: 0.65 } : undefined}
-      >
-        <StatusIcon state={st} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold" style={i === idx ? { color: "var(--accent)" } : undefined}>
-            {m.t}
-          </span>
-          <span className="mt-0.5 block text-xs" dir="ltr" style={{ color: "var(--muted)", fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>
-            {videos[i]?.mins ?? 10} {minLabel}
-          </span>
-        </span>
-      </button>
-      {isOpen && canOpen && (
-        <p className="px-3 pb-3 ps-9 text-[13px] leading-relaxed" style={{ color: "var(--muted)" }}>
-          {m.d}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function ContentList({
-  modules,
-  sections,
-  videos,
-  user,
-  slug,
-  idx,
-  open,
-  setOpen,
-  go,
-  minLabel,
-}: {
-  modules: { t: string; d: string }[];
-  sections: string[];
-  videos: VideoView[];
-  user: KtUser;
-  slug: string;
-  idx: number;
-  open: number | null;
-  setOpen: (v: number | null) => void;
-  go: (i: number) => void;
-  minLabel: string;
-}) {
-  // Consecutive lessons sharing a section header ("Month 1"…) collapse
-  // under it; empty section renders flat. Only the current lesson's
-  // section starts open — no sidebar traffic.
-  type Block = { key: string; title: string | null; items: number[] };
-  const blocks: Block[] = [];
-  modules.forEach((_, i) => {
-    const sec = (sections[i] ?? "").trim();
-    const last = blocks[blocks.length - 1];
-    if (sec !== "" && last && last.title === sec) {
-      last.items.push(i);
-    } else if (sec !== "") {
-      blocks.push({ key: `sec-${sec}-${i}`, title: sec, items: [i] });
-    } else if (last && last.title === null) {
-      last.items.push(i);
-    } else {
-      blocks.push({ key: `flat-${i}`, title: null, items: [i] });
-    }
-  });
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    const init: Record<string, boolean> = {};
-    for (const b of blocks) {
-      if (b.title !== null) init[b.key] = !b.items.includes(idx);
-    }
-    setCollapsed(init);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
-  const rowProps = { videos, user, slug, idx, open, setOpen, go, minLabel };
-  return (
-    <>
-      {blocks.map((b) =>
-        b.title === null ? (
-          <Fragment key={b.key}>
-            {b.items.map((i) => (
-              <LessonRow key={`${modules[i]?.t}-${i}`} m={modules[i]} i={i} {...rowProps} />
-            ))}
-          </Fragment>
-        ) : (
-          <div key={b.key} className="overflow-hidden rounded-xl border" style={{ borderColor: "var(--kt-line)" }}>
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => ({ ...c, [b.key]: !(c[b.key] ?? true) }))}
-              aria-expanded={!(collapsed[b.key] ?? true)}
-              className="flex w-full items-center justify-between gap-2 px-3 py-3 text-start text-sm font-bold"
-              style={{ fontFamily: "var(--font-display)", background: "var(--surface)" }}
-            >
-              <span className="truncate">{b.title}</span>
-              <span aria-hidden="true" style={{ color: "var(--muted)" }}>
-                {collapsed[b.key] ?? true ? "▸" : "▾"}
-              </span>
-            </button>
-            {!(collapsed[b.key] ?? true) && (
-              <div className="grid gap-1 p-1.5">
-                {b.items.map((i) => (
-                  <LessonRow key={`${modules[i]?.t}-${i}`} m={modules[i]} i={i} {...rowProps} />
-                ))}
-              </div>
-            )}
-          </div>
-        ),
-      )}
-    </>
-  );
-}
 
 /** Real exams/assignments attached to the lesson (structured content). */
 function LessonExams({ slug, idx }: { slug: string; idx: number }) {
@@ -338,7 +162,6 @@ export function Watch({  slug,
   useContent();
   const course = getCourse(lang, slug);
   const videos: VideoView[] = getVideos(slug);
-  const [open, setOpen] = useState<number | null>(null);
   const [plays, setPlays] = useState(0);
   const [, setDoneTick] = useState(0);
   const counted = useRef(false);
@@ -402,7 +225,6 @@ export function Watch({  slug,
         setPlays((p) => Math.max(p, getViews(user, slug, video)));
       }
     }
-    setOpen(video);
     window.scrollTo(0, 0);
     let alive = true;
     // A resolve that never settles used to leave `resolving` stuck true forever:
@@ -633,6 +455,13 @@ export function Watch({  slug,
     window.location.hash = `#/courses/${slug}/watch/${i}`;
   };
 
+  // Locked lessons stay disabled: the unlock chain has one owner, the server.
+  const stateOf = (i: number): LessonState => {
+    if (!isUnlocked(user, slug, i)) return "locked";
+    if (isDone(user, slug, i)) return i === idx ? "current" : "done";
+    return i === idx ? "current" : "todo";
+  };
+
   return (
     <main id="content" className="section">
       <div className="kt-wrap">
@@ -830,17 +659,24 @@ export function Watch({  slug,
               <span className="flex-1">{w.contentT} · {course.modules[idx]?.t}</span>
             </p>
             <div className="pt-1">
-              <ContentList
+              <CourseOutline
                 modules={course.modules}
                 sections={course.sections}
                 videos={videos}
-                user={user}
-                slug={slug}
-                idx={idx}
-                open={open}
-                setOpen={setOpen}
-                go={go}
-                minLabel={w.min}
+                labels={{
+                  lessonsT: w.lessonsT,
+                  progressT: w.progressT,
+                  min: w.min,
+                  assignT: w.assignL,
+                  examT: w.examL,
+                  lockedT: w.rowLockedT,
+                  doneT: w.rowDoneT,
+                  currentT: w.rowCurrentT,
+                  subjectListT: w.subjectListT,
+                }}
+                currentIndex={idx}
+                stateOf={stateOf}
+                onOpen={go}
               />
             </div>
           </div>
@@ -851,20 +687,24 @@ export function Watch({  slug,
             style={{ borderColor: "var(--kt-line)" }}
             aria-label={w.contentT}
           >
-            <p className="px-2 pb-2 pt-1 text-sm font-bold" style={{ fontFamily: "var(--font-display)" }}>
-              {w.contentT}
-            </p>
-            <ContentList
+            <CourseOutline
               modules={course.modules}
               sections={course.sections}
               videos={videos}
-              user={user}
-              slug={slug}
-              idx={idx}
-              open={open}
-              setOpen={setOpen}
-              go={go}
-              minLabel={w.min}
+              labels={{
+                lessonsT: w.lessonsT,
+                progressT: w.progressT,
+                min: w.min,
+                assignT: w.assignL,
+                examT: w.examL,
+                lockedT: w.rowLockedT,
+                doneT: w.rowDoneT,
+                currentT: w.rowCurrentT,
+                subjectListT: w.subjectListT,
+              }}
+              currentIndex={idx}
+              stateOf={stateOf}
+              onOpen={go}
             />
           </aside>
         </div>
