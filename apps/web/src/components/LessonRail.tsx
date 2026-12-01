@@ -103,7 +103,7 @@ export function LessonRail({ user }: { user: KtUser | null }) {
       <div
         className={`mt-auto flex gap-2 ${collapsed ? "flex-col items-center" : "items-center"}`}
       >
-        <NotificationBell user={user} placement="top" />
+        <NotificationBell user={user} placement="top" align="start" />
         <button
           type="button"
           onClick={toggle}

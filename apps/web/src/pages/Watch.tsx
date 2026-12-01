@@ -343,8 +343,10 @@ export function Watch({  slug,
             }
           >
             <div className="min-w-0">{body}</div>
+            {/* 28px puts the outline heading on the same line as the lesson title;
+                the card is static on purpose so it scrolls with the page. */}
             {outline && (
-              <aside className="min-w-0 xl:sticky xl:top-5 xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto xl:overscroll-contain [scrollbar-width:thin]">
+              <aside className="min-w-0 self-start xl:mt-7">
                 {outline}
               </aside>
             )}

@@ -17,10 +17,14 @@ export function NotificationBell({
   user,
   className = "relative grid h-11 w-11 place-items-center rounded-full",
   placement = "bottom",
+  align = "end",
 }: {
   user: KtUser | null;
   className?: string;
   placement?: "bottom" | "top";
+  /** Which edge of the trigger the panel is anchored to. The rail passes
+   * "start" so the panel opens inward instead of off-screen. */
+  align?: "start" | "end";
 }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
@@ -135,13 +139,13 @@ export function NotificationBell({
         {open && (
           <motion.div
             role="menu"
-            initial={{ opacity: 0, scale: 0.9, y: -8 }}
+            initial={{ opacity: 0, scale: 0.94, y: placement === "top" ? 8 : -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: -4 }}
+            exit={{ opacity: 0, scale: 0.96, y: placement === "top" ? 4 : -4 }}
             transition={{ type: "spring", stiffness: 480, damping: 28 }}
-            className={`absolute end-0 z-[120] max-h-[60vh] w-72 overflow-y-auto rounded-2xl border bg-white shadow-xl ltr:origin-top-right rtl:origin-top-left ${
-              placement === "top" ? "bottom-full mb-2 origin-bottom" : "top-full mt-2"
-            }`}
+            className={`absolute z-[120] max-h-[60vh] w-72 overflow-y-auto rounded-2xl border bg-white shadow-xl ${
+              align === "start" ? "start-0" : "end-0"
+            } ${placement === "top" ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"}`}
             style={{ borderColor: "var(--kt-line)" }}
           >
             {sessions === null || notifications === null ? (
