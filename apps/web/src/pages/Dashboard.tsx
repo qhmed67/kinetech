@@ -8,6 +8,7 @@ import { SafeImg } from "../components/SafeImg";
 import { isSupabaseConfigured } from "../lib/db/env";
 import { useLang } from "../components/lang";
 import { apiFetch } from "../lib/http";
+import { DASHBOARD_ICONS, DashboardRail, type RailTab } from "../components/DashboardRail";
 
 const WA = "https://wa.me/201042031062";
 const TRACKS = ["courses", "marketing", "programming", "design"] as const;
@@ -134,7 +135,7 @@ function WorkTab({
   if (rows.length === 0 && legacy.length === 0) {
     return (
       <div className="grid gap-4">
-        <div className="rounded-[20px] border bg-white p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
+        <div className="rounded-[24px] border bg-white p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
           <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{emptyTitle}</p>
           <p className="mx-auto mt-1 max-w-md text-sm" style={{ color: "var(--muted)" }}>{emptyDesc}</p>
           <button type="button" onClick={() => { window.location.hash = "#/courses"; }} className="btn btn-primary mt-5">
@@ -149,7 +150,7 @@ function WorkTab({
       {rows.map((r) => (
         <article
           key={r.key}
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border bg-white p-5"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border bg-white p-5"
           style={{ borderColor: "var(--kt-line)" }}
         >
           <div>
@@ -196,14 +197,22 @@ function WorkTab({
           key={l.key}
           href={l.href}
           {...(l.external ? { target: "_blank", rel: "noreferrer" } : {})}
-          className="flex items-center justify-between gap-3 rounded-[20px] border bg-white p-5"
+          className="flex items-center justify-between gap-3 rounded-[24px] border bg-white p-5"
           style={{ borderColor: "var(--kt-line)" }}
         >
           <span>
             <span className="block font-bold">{l.title}</span>
             <span className="mt-0.5 block text-sm" style={{ color: "var(--muted)" }}>{l.sub}</span>
           </span>
-          <span className="text-sm font-bold" style={{ color: "var(--accent)" }}>→</span>
+          <span
+            className="grid h-10 w-10 flex-none place-items-center rounded-full"
+            style={{ background: "var(--surface)", color: "var(--accent)" }}
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 rtl:rotate-180">
+              <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
         </a>
       ))}
     </div>
@@ -485,7 +494,7 @@ export function Dashboard({
     return (
       <main id="content" className="section">
         <div className="kt-wrap" style={{ maxWidth: 560 }}>
-          <div className="rounded-[20px] border bg-white p-8 text-center" style={{ borderColor: "#B3261E" }}>
+          <div className="rounded-[24px] border bg-white p-8 text-center" style={{ borderColor: "#B3261E" }}>
             <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)", color: "#B3261E" }}>{d.bannedT}</p>
             <p className="mx-auto mt-1 max-w-md text-sm" style={{ color: "var(--muted)" }}>{d.bannedD}</p>
             <a href={WA} className="btn btn-primary mt-5">WhatsApp</a>
@@ -534,58 +543,66 @@ export function Dashboard({
     if (i >= 0) return d.tabs[i];
     return d.trackNames[tb as Track] ?? tb;
   };
-  const tabBtn = (tb: Tab, label: string) => (
-    <button
-      key={tb}
-      type="button"
-      onClick={() => switchTab(tb)}
-      aria-current={active === tb ? "page" : undefined}
-      className="block w-full rounded-xl px-4 py-3 text-start text-sm font-bold transition-colors max-lg:w-auto max-lg:flex-none max-lg:whitespace-nowrap"
-      style={
-        active === tb
-          ? { background: "var(--kt-deep)", color: "#fff" }
-          : { color: "var(--muted)" }
-      }
-    >
-      {label}
-    </button>
-  );
+  const railTabs: RailTab[] = TABS.map((tb) => ({
+    key: tb,
+    label: tabLabel(tb),
+    Icon: DASHBOARD_ICONS[tb as keyof typeof DASHBOARD_ICONS] ?? DASHBOARD_ICONS.courses,
+  }));
+  const mobileTabs = TABS.filter((tb) => !activeServices.includes(tb));
+  // The shell title follows the open tab; "My courses" only fits Overview.
+  const heading = active === "overview" ? d.title : tabLabel(active);
 
-  const spaceRow = (tr: Track) => {
-    const isActive = tracks.includes(tr);
+  const tabChip = (tb: Tab, label: string) => {
+    const current = active === tb;
+    return (
+      <button
+        key={tb}
+        type="button"
+        onClick={() => switchTab(tb)}
+        aria-current={current ? "page" : undefined}
+        className="flex-none whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-bold transition-colors"
+        style={
+          current
+            ? { background: "var(--kt-deep)", borderColor: "var(--kt-deep)", color: "#fff" }
+            : { background: "#fff", borderColor: "var(--kt-line)", color: "var(--muted)" }
+        }
+      >
+        {label}
+      </button>
+    );
+  };
+
+  const spaceChip = (tr: Track) => {
+    const on = tracks.includes(tr);
     return (
       <button
         key={tr}
         type="button"
         onClick={() => {
-          if (!isActive) setModal(tr);
-          else switchTab(tr as Tab);
+          if (!on) setModal(tr);
+          else switchTab(tr);
         }}
-        aria-pressed={isActive}
-        className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-start text-sm transition-colors max-lg:w-auto max-lg:flex-none max-lg:whitespace-nowrap"
-        style={isActive ? undefined : { opacity: 0.55 }}
+        aria-pressed={on}
+        className="flex flex-none items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-bold"
+        style={{
+          background: "#fff",
+          borderColor: active === tr ? "var(--accent)" : "var(--kt-line)",
+          color: on ? "var(--fg)" : "var(--muted)",
+          opacity: on ? 1 : 0.7,
+        }}
       >
         <span
           aria-hidden="true"
-          className="grid h-5 w-5 flex-none place-items-center rounded-full text-[10px] font-bold text-white"
-          style={{ background: isActive ? "var(--kt-teal)" : "var(--surface)", color: isActive ? "var(--kt-deep)" : "var(--muted)" }}
-        >
-          {isActive ? "✓" : (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-3 w-3">
-              <rect x="5" y="11" width="14" height="9" rx="2" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-            </svg>
-          )}
-        </span>
-        <span className="font-bold" style={{ color: isActive ? "var(--fg)" : "var(--muted)" }}>
-          {d.trackNames[tr]}
-        </span>
+          className="h-2 w-2 rounded-full"
+          style={{ background: on ? "var(--kt-teal)" : "var(--kt-line)" }}
+        />
+        {d.trackNames[tr]}
       </button>
     );
   };
 
   const lockedCard = (title: string, desc: string, cta: string, onCta: () => void) => (
-    <div className="rounded-[20px] border bg-white p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
+    <div className="rounded-[24px] border bg-white p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
       <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{title}</p>
       <p className="mx-auto mt-1 max-w-md text-sm" style={{ color: "var(--muted)" }}>{desc}</p>
       <button type="button" onClick={onCta} className="btn btn-primary mt-5">
@@ -595,80 +612,106 @@ export function Dashboard({
   );
 
   return (
-    <main id="content" className="section">
-      <div className="kt-wrap">
-        <div className="flex flex-wrap items-center gap-4">
-          <span
-            className="grid h-16 w-16 place-items-center rounded-full text-xl font-bold text-white"
-            style={{
-              background: "var(--accent)",
-              fontFamily: "var(--font-display)",
-            }}
-          >
-            {initialsOf(user.name)}
-          </span>
-          <div>
-            <p className="eyebrow" style={{ margin: 0 }}>
-              {d.enrolled}
-            </p>
-            <h1 style={{ fontSize: "var(--fs-h2)" }}>{d.title}</h1>
-          </div>
-        </div>
+    <main
+      id="content"
+      className="min-h-dvh w-full"
+      style={{ background: "color-mix(in srgb, var(--kt-line) 55%, white)" }}
+    >
+      <div className="flex w-full items-start">
+        <DashboardRail
+          user={user}
+          active={active}
+          tabs={railTabs}
+          tracks={tracks}
+          onSelect={switchTab}
+          onActivate={(tr) => setModal(tr as Track)}
+          onSignOut={onSignout}
+        />
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[240px_1fr]">
-          <aside
-            className="grid h-fit content-start gap-1 rounded-[20px] border bg-white p-2 sm:p-3 lg:sticky lg:top-24"
-            style={{ borderColor: "var(--kt-line)" }}
-            aria-label="dashboard"
-          >
-            <div className="flex flex-wrap items-start gap-1.5 lg:grid lg:overflow-visible">
-              {TABS.map((tb) => tabBtn(tb, tabLabel(tb)))}
-              <div className="w-full max-lg:w-auto max-lg:flex-none">
-                <button
-                  type="button"
-                  onClick={() => setSpacesOpen((v) => !v)}
-                  aria-expanded={spacesOpen}
-                  className="block w-full rounded-xl px-4 py-3 text-start text-sm font-bold transition-colors max-lg:whitespace-nowrap"
-                  style={spacesOpen ? { background: "var(--kt-deep)", color: "#fff" } : { color: "var(--muted)" }}
-                >
-                  {d.tracksT}
-                </button>
-                {spacesOpen && (
-                  <div className="mt-1 grid gap-1 rounded-xl p-1 max-lg:min-w-[200px]" style={{ background: "var(--surface)" }}>
-                    {TRACKS.map(spaceRow)}
-                  </div>
-                )}
-              </div>
+        <div className="mx-auto min-w-0 w-full max-w-[1180px] flex-1 px-4 pb-16 pt-6 sm:px-6 xl:px-10 xl:pt-8">
+          <header className="flex flex-wrap items-start justify-between gap-5">
+            <div className="min-w-0">
+              <p className="eyebrow" style={{ margin: 0 }}>
+                {active === "overview" ? d.enrolled : t.nav.myDashboard}
+              </p>
+              <h1
+                className="mt-1 text-3xl md:text-[40px]"
+                style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em" }}
+              >
+                {heading}
+              </h1>
+              {active === "overview" && (
+                <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed" style={{ color: "var(--muted)" }}>
+                  {d.sub}
+                </p>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={onSignout}
-              className="block w-full rounded-xl px-4 py-3 text-start text-sm font-bold"
-              style={{ color: "#B3261E" }}
-            >
-              {t.nav.signout}
-            </button>
-          </aside>
+            {active !== "profile" && active !== "settings" && (
+              <div className="hidden items-center gap-4 sm:flex">
+                <a href="#/courses" className="text-sm font-bold" style={{ color: "var(--accent)" }}>
+                  {d.explore}
+                </a>
+              </div>
+            )}
+          </header>
 
-          <div>
+          <nav className="mt-6 xl:hidden" aria-label="dashboard">
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+              {mobileTabs.map((tb) => tabChip(tb, tabLabel(tb)))}
+              <button
+                type="button"
+                onClick={() => setSpacesOpen((v) => !v)}
+                aria-expanded={spacesOpen}
+                className="flex-none whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-bold"
+                style={
+                  spacesOpen
+                    ? { background: "var(--kt-deep)", borderColor: "var(--kt-deep)", color: "#fff" }
+                    : { background: "#fff", borderColor: "var(--kt-line)", color: "var(--muted)" }
+                }
+              >
+                {d.tracksT}
+              </button>
+            </div>
+            {spacesOpen && <div className="mt-2 flex flex-wrap gap-1.5">{TRACKS.map(spaceChip)}</div>}
+          </nav>
+
+          <div className="mt-6">
             {active === "overview" && (
               <div className="grid gap-4">
-                <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                  {[
-                    { label: d.enrolled, value: String(enrolledSlugs.length) },
-                    { label: d.hours, value: String(hours) },
-                    { label: d.doneLessons, value: String(lessonsDone) },
-                  ].map((s) => (
-                    <div key={s.label} className="rounded-[20px] border bg-white p-3 sm:p-5" style={{ borderColor: "var(--kt-line)" }}>
-                      <p className="text-xs sm:text-sm" style={{ color: "var(--muted)" }}>{s.label}</p>
-                      <p className="mt-1 text-xl font-bold sm:text-3xl" dir="ltr" style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>
-                        {s.value}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <div className="rounded-[20px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
-                  <h3 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>{d.sessionsT}</h3>
+                <section
+                  className="rounded-[24px] px-5 py-6 text-white sm:px-7"
+                  style={{ background: "var(--kt-deep)" }}
+                >
+                  <div className="grid grid-cols-3 gap-3 sm:gap-6">
+                    {[
+                      { label: d.enrolled, value: String(enrolledSlugs.length) },
+                      { label: d.hours, value: String(hours) },
+                      { label: d.doneLessons, value: String(lessonsDone) },
+                    ].map((s, i) => (
+                      <div
+                        key={s.label}
+                        className={i > 0 ? "border-s border-white/15 ps-3 sm:ps-6" : ""}
+                      >
+                        <p
+                          className="text-[10px] font-bold uppercase leading-tight tracking-[0.12em] text-white/60 sm:text-[11px]"
+                          style={{ fontFamily: "var(--font-display)" }}
+                        >
+                          {s.label}
+                        </p>
+                        <p
+                          className="mt-1 text-2xl font-bold sm:text-[38px]"
+                          dir="ltr"
+                          style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}
+                        >
+                          {s.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+                <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-[24px] border bg-white p-5 sm:p-6" style={{ borderColor: "var(--kt-line)" }}>
+                  <h3 className="text-[17px] font-bold" style={{ fontFamily: "var(--font-display)" }}>{d.sessionsT}</h3>
                   {sessions === null ? (
                     <ul className="mt-3 grid gap-2" aria-label="loading">
                       {[0, 1].map((i) => (
@@ -696,8 +739,8 @@ export function Dashboard({
                     </ul>
                   )}
                 </div>
-                <div className="rounded-[20px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
-                  <h3 className="flex items-center gap-2 font-bold" style={{ fontFamily: "var(--font-display)" }}>
+                <div className="rounded-[24px] border bg-white p-5 sm:p-6" style={{ borderColor: "var(--kt-line)" }}>
+                  <h3 className="flex items-center gap-2 text-[17px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
                     {d.notifT}
                     {unread > 0 && (
                       <span
@@ -733,6 +776,7 @@ export function Dashboard({
                     </ul>
                   )}
                 </div>
+                </div>
               </div>
             )}
 
@@ -749,30 +793,31 @@ export function Dashboard({
                   </div>
                 ) : (
                   <>
-                    {enrolledSlugs.map((slug) => {
-                      const course = getCourse(lang, slug);
-                      if (!course) return null;
-                      const prog = progBySlug.get(slug) ?? { progress: 0, hours: 0 };
-                      return (
-                        <article key={slug} className="flex flex-col gap-4 rounded-[20px] border bg-white p-5 sm:flex-row" style={{ borderColor: "var(--kt-line)" }}>
-                          <SafeImg src={course.photoCard} alt={course.name} className="h-28 w-full rounded-2xl object-cover object-top sm:w-36" />
-                          <div className="flex-1">
-                            <h3 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>{course.name}</h3>
-                            <div className="mt-3 h-2.5 overflow-hidden rounded-full" style={{ background: "var(--surface)" }} role="progressbar" aria-valuenow={prog.progress} aria-valuemin={0} aria-valuemax={100}>
-                              <div className="h-full rounded-full" style={{ width: `${prog.progress}%`, background: "var(--kt-gradient)" }} />
-                            </div>
-                            <div className="mt-3 flex items-center justify-between gap-3">
-                              <span className="text-sm" dir="ltr" style={{ color: "var(--muted)", fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>{prog.progress}% · {prog.hours}h</span>
-                              <span className="flex gap-2">
+                    <div className={`grid gap-4 ${enrolledSlugs.length > 1 ? "md:grid-cols-2" : ""}`}>
+                      {enrolledSlugs.map((slug) => {
+                        const course = getCourse(lang, slug);
+                        if (!course) return null;
+                        const prog = progBySlug.get(slug) ?? { progress: 0, hours: 0 };
+                        return (
+                          <article key={slug} className="flex flex-col gap-4 rounded-[24px] border bg-white p-4 sm:flex-row" style={{ borderColor: "var(--kt-line)" }}>
+                            <SafeImg src={course.photoCard} alt={course.name} className="h-28 w-full rounded-[18px] object-cover object-top sm:h-auto sm:w-32" />
+                            <div className="flex-1">
+                              <h3 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>{course.name}</h3>
+                              <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>{course.level}</p>
+                              <div className="mt-3 h-2 overflow-hidden rounded-full" style={{ background: "var(--surface)" }} role="progressbar" aria-valuenow={prog.progress} aria-valuemin={0} aria-valuemax={100}>
+                                <div className="h-full rounded-full" style={{ width: `${prog.progress}%`, background: "var(--kt-gradient)" }} />
+                              </div>
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                                <span className="text-sm" dir="ltr" style={{ color: "var(--muted)", fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>{prog.progress}% · {prog.hours}h</span>
                                 <a href={`#/courses/${slug}/watch`} className="btn btn-primary" style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}>
                                   {w.watchBtn}
                                 </a>
-                              </span>
+                              </div>
                             </div>
-                          </div>
-                        </article>
-                      );
-                    })}
+                          </article>
+                        );
+                      })}
+                    </div>
                     <a href="#/courses" className="text-[15px] font-bold" style={{ color: "var(--accent)" }}>
                       {d.explore}
                     </a>
@@ -814,7 +859,7 @@ export function Dashboard({
               )
             )}
             {activeServices.includes(active) && (
-              <div className="rounded-[20px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
+              <div className="rounded-[24px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
                 <h2 className="text-xl font-bold" style={{ fontFamily: "var(--font-display)" }}>
                   {d.trackNames[active as Track]}
                 </h2>
@@ -828,7 +873,7 @@ export function Dashboard({
             )}
 
             {active === "profile" && (
-              <div className="rounded-[20px] border bg-white p-6" style={{ borderColor: "var(--kt-line)", maxWidth: 560 }}>
+              <div className="rounded-[24px] border bg-white p-6" style={{ borderColor: "var(--kt-line)", maxWidth: 560 }}>
                 <div className="flex items-center gap-4">
                   <span className="grid h-16 w-16 place-items-center rounded-full text-xl font-bold text-white" style={{ background: "var(--accent)", fontFamily: "var(--font-display)" }}>
                     {initialsOf(user.name)}
@@ -849,11 +894,11 @@ export function Dashboard({
 
             {active === "settings" && (
               <div className="grid gap-4" style={{ maxWidth: 560 }}>
-                <div className="rounded-[20px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
+                <div className="rounded-[24px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
                   <h3 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>{d.langL}</h3>
                   <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{d.settingsNote}</p>
                 </div>
-                <div className="rounded-[20px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
+                <div className="rounded-[24px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
                   <h3 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>{d.deleteAccount}</h3>
                   <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{d.deleteAccountD}</p>
                   <button

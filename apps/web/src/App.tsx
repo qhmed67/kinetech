@@ -197,9 +197,9 @@ export default function App() {
   }, [lang, route.name]);
 
   const isAdminRoute = route.name === "adminLogin" || route.name === "admin";
-  // The lesson view carries its own vertical rail from xl up, so the top bar
-  // steps aside there. Below xl the top bar stays as the only navigation.
-  const isLessonView = route.name === "watch";
+  // The signed-in views carry their own vertical rail from xl up, so the top
+  // bar steps aside there. Below xl it stays as the only global navigation.
+  const hasAppRail = route.name === "watch" || route.name === "dashboard";
 
   return (
     <LangContext.Provider value={ctx}>
@@ -218,7 +218,7 @@ export default function App() {
         style={{ opacity: fading ? 0 : 1 }}
         aria-busy={fading}
       >
-        <div className={isLessonView ? "xl:hidden" : undefined}>
+        <div className={hasAppRail ? "xl:hidden" : undefined}>
           <TopNav user={user} onSignout={signout} />
         </div>
         {route.name === "home" && <Landing />}
