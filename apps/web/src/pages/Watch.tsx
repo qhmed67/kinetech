@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
 import { getCourse, getVideos, useContent, type VideoView } from "../store";
 import { ProtectedVideoPlayer, type PlayDenied } from "../components/ProtectedVideoPlayer";
 import { ExamTake } from "../components/ExamTake";
@@ -183,10 +184,29 @@ export function Watch({  slug,
   // completion. Seek jumps reset continuity, so scrubbing to the end grants
   // nothing (server re-validates against DB-side minutes).
   const watchAcc = useRef({ last: 0, total: 0 });
+  // Favorites live on the server. null = this database has no favorites yet,
+  // so the control stays hidden instead of offering a button that cannot save.
+  const [favoriteIds, setFavoriteIds] = useState<Set<number> | null>(null);
+  const [favError, setFavError] = useState(false);
 
   // Granted enrollment (or admin testing) unlocks content. Server RPCs
   // re-enforce sign-in + caps independently — this gate is UX only.
   const enrolled = !!user && !user.banned && (user.enrolled.includes(slug) || user.role === "admin");
+
+  useEffect(() => {
+    let alive = true;
+    void import("../lib/db/favoritesDb")
+      .then((m) => m.favoriteLessonIndexes(slug))
+      .then((list) => {
+        if (alive) setFavoriteIds(list === null ? null : new Set(list));
+      })
+      .catch(() => {
+        if (alive) setFavoriteIds(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
 
   useEffect(() => {
     if (ready && !user) {
@@ -464,6 +484,23 @@ export function Watch({  slug,
     return i === idx ? "current" : "todo";
   };
 
+  const isFavorite = favoriteIds?.has(idx) ?? false;
+  const toggleFavorite = () => {
+    if (!videoId || !favoriteIds) return;
+    const on = !favoriteIds.has(idx);
+    const next = new Set(favoriteIds);
+    if (on) next.add(idx);
+    else next.delete(idx);
+    setFavoriteIds(next);
+    setFavError(false);
+    void import("../lib/db/favoritesDb")
+      .then((m) => m.setLessonFavorite(videoId, on))
+      .catch(() => {
+        setFavoriteIds(favoriteIds);
+        setFavError(true);
+      });
+  };
+
   return (
     <main id="content" className="section">
       <div className="mx-auto grid w-full max-w-[1560px] items-start gap-6 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_380px] lg:gap-8 lg:px-8">
@@ -486,12 +523,53 @@ export function Watch({  slug,
               >
                 {mod.t}
               </h1>
+              {favoriteIds && (
+                <button
+                  type="button"
+                  onClick={toggleFavorite}
+                  disabled={!videoId}
+                  aria-pressed={isFavorite}
+                  aria-label={isFavorite ? w.removeFavorite : w.addFavorite}
+                  title={isFavorite ? w.removeFavorite : w.addFavorite}
+                  className="grid h-11 w-11 place-items-center rounded-full border transition-colors disabled:opacity-50"
+                  style={{
+                    borderColor: "var(--kt-line)",
+                    background: isFavorite ? "var(--accent-soft)" : "transparent",
+                    color: isFavorite ? "var(--accent)" : "var(--muted)",
+                  }}
+                >
+                  {isFavorite ? <IconHeartFilled size={20} aria-hidden="true" /> : <IconHeart size={20} stroke={1.8} aria-hidden="true" />}
+                </button>
+              )}
             </div>
           </div>
           {mod.d && (
             <p className="mt-2 max-w-[70ch] leading-relaxed" style={{ color: "var(--muted)" }}>
               {mod.d}
             </p>
+          )}
+          {favoriteIds && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={toggleFavorite}
+                aria-pressed={isFavorite}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 text-[13px] font-bold transition-colors"
+                style={{
+                  borderColor: "var(--kt-line)",
+                  background: isFavorite ? "var(--accent-soft)" : "transparent",
+                  color: isFavorite ? "var(--accent)" : "var(--muted)",
+                }}
+              >
+                {isFavorite ? <IconHeartFilled size={16} aria-hidden="true" /> : <IconHeart size={16} stroke={1.8} aria-hidden="true" />}
+                {isFavorite ? w.removeFavorite : w.addFavorite}
+              </button>
+              {favError && (
+                <span className="text-[13px]" style={{ color: "var(--muted)" }}>
+                  {w.favoriteFail}
+                </span>
+              )}
+            </div>
           )}
 
             <div className="mt-5">

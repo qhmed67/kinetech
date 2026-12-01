@@ -395,6 +395,9 @@ const en = {
     rowLockedT: "Locked",
     rowDoneT: "Watched",
     rowCurrentT: "Current lesson",
+    addFavorite: "Add to favorites",
+    removeFavorite: "Remove from favorites",
+    favoriteFail: "Could not save the favorite. Check your connection and try again.",
   },
   rail: {
     title: "Main navigation",
@@ -1309,6 +1312,9 @@ const ar: Strings = {
     rowLockedT: "مقفول",
     rowDoneT: "تمت مشاهدته",
     rowCurrentT: "الدرس الحالي",
+    addFavorite: "إضافة إلى المفضلة",
+    removeFavorite: "إزالة من المفضلة",
+    favoriteFail: "مقدرناش نحفظ المفضلة. اتأكد من النت وجرب تاني.",
   },
   rail: {
     title: "القائمة الرئيسية",
