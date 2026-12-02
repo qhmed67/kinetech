@@ -289,43 +289,78 @@ video::-webkit-media-controls-fullscreen-button { display: none !important; }
   transform-origin: center center;
 }
 
-/* Booking ticket: the one paper surface in the academy flow. The notches
-   punch through to the page surface so it reads as a detachable stub. */
-.order-ticket {
+/* Booking ticket: a torn receipt, not a floating card. The tooth mask is the
+   one place the paper edge is cut; everything inside stays on a straight line. */
+.ticket-shadow {
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--kt-deep) 8%, transparent))
+    drop-shadow(0 18px 30px color-mix(in srgb, var(--kt-deep) 20%, transparent));
+}
+.ticket-paper {
+  --tooth: 12px;
   background: var(--bg);
-  border: 1px solid color-mix(in srgb, var(--kt-deep) 12%, transparent);
-  border-radius: 22px;
-  box-shadow: 0 26px 70px -42px color-mix(in srgb, var(--kt-deep) 60%, transparent);
-  /* The header is white-on-purple; browsers drop it without this. */
+  -webkit-mask:
+    radial-gradient(circle at 50% 0, transparent 5.5px, #000 6px) 0 0 / var(--tooth) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) 0 var(--tooth) / 100% calc(100% - var(--tooth) * 2) no-repeat,
+    radial-gradient(circle at 50% 100%, transparent 5.5px, #000 6px) 0 100% / var(--tooth) var(--tooth) repeat-x;
+  mask:
+    radial-gradient(circle at 50% 0, transparent 5.5px, #000 6px) 0 0 / var(--tooth) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) 0 var(--tooth) / 100% calc(100% - var(--tooth) * 2) no-repeat,
+    radial-gradient(circle at 50% 100%, transparent 5.5px, #000 6px) 0 100% / var(--tooth) var(--tooth) repeat-x;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
-.order-ticket-perf {
-  position: relative;
-  height: 0;
-  border-top: 1px dashed color-mix(in srgb, var(--kt-deep) 28%, transparent);
+.order-ticket {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: ticket-in 420ms cubic-bezier(.2, .7, .2, 1) both;
 }
-.order-ticket-notch {
-  position: absolute;
-  top: -12px;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--ticket-notch, var(--surface));
+.ticket-payment {
+  border: 1px dashed color-mix(in srgb, var(--kt-deep) 24%, transparent);
+  background: color-mix(in srgb, var(--teal-soft) 44%, var(--bg));
 }
-.order-ticket-notch-start { inset-inline-start: -13px; }
-.order-ticket-notch-end { inset-inline-end: -13px; }
+.ticket-barcode {
+  color: var(--kt-deep);
+  opacity: .62;
+  background-image: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 4px,
+    currentColor 4px 5px,
+    transparent 5px 9px,
+    currentColor 9px 12px,
+    transparent 12px 15px
+  );
+}
+@keyframes ticket-in {
+  from { opacity: 0; translate: 0 14px; clip-path: inset(0 0 12% 0); }
+  to { opacity: 1; translate: 0 0; clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-ticket { animation: none; }
+}
+.checkout-step {
+  animation: checkout-step-in 260ms cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes checkout-step-in {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkout-step { animation: none; }
+}
 
 @media print {
   body * { visibility: hidden; }
   .order-ticket, .order-ticket * { visibility: visible; }
+  .ticket-shadow { filter: none; }
+  .ticket-paper { -webkit-mask: none; mask: none; }
   .order-ticket {
     position: absolute;
     inset-inline: 0;
     top: 0;
     margin-inline: auto;
-    border-color: #d8d4dc;
     box-shadow: none;
+    animation: none;
   }
-  .order-ticket-notch { display: none; }
 }

@@ -66,6 +66,13 @@ export function formatWhatsapp(digits: string): string {
 
 export const SUPPORT_WHATSAPP = "201042031062";
 
+/** Owner's InstaPay collection account. Public payment data, never credentials. */
+export const INSTAPAY = {
+  handle: "ahmedyousseftaha@instapay",
+  holder: "Ahmed Youssef Taha",
+  url: "https://ipn.eg/S/ahmedyousseftaha/instapay/0xdJfL",
+} as const;
+
 export function whatsappUrl(digits: string, text: string): string {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
@@ -138,4 +145,8 @@ export function orderStatusMessage(order: CourseOrder, status: OrderStatus, t: S
 
 export function whatsappStatusUrl(order: CourseOrder, status: OrderStatus, t: Strings): string {
   return whatsappUrl(order.whatsapp, orderStatusMessage(order, status, t));
+}
+
+export function instaPayWhatsappUrl(order: CourseOrder, t: Strings): string {
+  return supportWhatsappUrl(fill(t.orders.payWaMsg, order));
 }

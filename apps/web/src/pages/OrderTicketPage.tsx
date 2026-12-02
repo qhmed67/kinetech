@@ -8,7 +8,11 @@ import { useLang } from "../components/lang";
 import { OrderTicket } from "../components/OrderTicket";
 import type { KtUser } from "../auth";
 import { getOrderDb } from "../lib/db/ordersDb";
-import { supportWhatsappUrl, type CourseOrder } from "../lib/orders";
+import {
+  instaPayWhatsappUrl,
+  supportWhatsappUrl,
+  type CourseOrder,
+} from "../lib/orders";
 
 export function OrderTicketPage({
   code,
@@ -22,6 +26,11 @@ export function OrderTicketPage({
   const { t } = useLang();
   const o = t.orders;
   const [order, setOrder] = useState<CourseOrder | null | undefined>(undefined);
+  const canPay =
+    order != null &&
+    order.status !== "cancelled" &&
+    order.status !== "new" &&
+    order.status !== "contacted";
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -115,10 +124,17 @@ export function OrderTicketPage({
         </div>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-          <a className="btn btn-primary" href={supportWhatsappUrl("")} target="_blank" rel="noreferrer">
-            <IconBrandWhatsapp size={18} stroke={1.8} aria-hidden="true" />
-            {o.help}
-          </a>
+          {canPay && order ? (
+            <a className="btn btn-primary" href={instaPayWhatsappUrl(order, t)} target="_blank" rel="noreferrer">
+              <IconBrandWhatsapp size={18} stroke={1.8} aria-hidden="true" />
+              {o.payWa}
+            </a>
+          ) : order?.status !== "cancelled" ? (
+            <a className="btn btn-primary" href={supportWhatsappUrl("")} target="_blank" rel="noreferrer">
+              <IconBrandWhatsapp size={18} stroke={1.8} aria-hidden="true" />
+              {o.help}
+            </a>
+          ) : null}
           <button type="button" className="btn btn-secondary" onClick={() => void copy()}>
             <IconCopy size={17} stroke={1.8} aria-hidden="true" />
             {copied ? o.copied : o.copy}
@@ -129,7 +145,12 @@ export function OrderTicketPage({
           </button>
         </div>
 
-        <p className="mt-4 text-center text-[11.5px] leading-relaxed" style={{ color: "var(--muted)" }}>{o.pendingNote}</p>
+        <p className="mt-4 text-center text-[11.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+          {o.pendingNote}{" "}
+          <a href={supportWhatsappUrl("")} target="_blank" rel="noreferrer" className="font-bold underline decoration-dashed underline-offset-4" style={{ color: "var(--kt-deep)" }}>
+            {o.help}
+          </a>
+        </p>
       </div>
     </main>
   );

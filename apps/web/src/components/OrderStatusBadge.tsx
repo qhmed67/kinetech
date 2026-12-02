@@ -29,7 +29,6 @@ export function OrderStatusBadge({ status, stamp = false }: { status: OrderStatu
         background: tone.bg,
         borderColor: tone.border,
         fontFamily: stamp ? "var(--font-display)" : undefined,
-        transform: stamp ? "rotate(-3deg)" : undefined,
       }}
     >
       <span
