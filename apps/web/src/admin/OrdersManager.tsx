@@ -441,7 +441,7 @@ export function OrdersManager() {
                 <dl className="mt-2 grid grid-cols-2 gap-3 text-[11px]">
                   <div>
                     <dt style={{ color: "var(--muted)" }}>{a.price}</dt>
-                    <dd className="mt-0.5 font-bold" dir="ltr">{formatOrderPrice(selected.price_cents, lang)}</dd>
+                    <dd className="mt-0.5 text-right font-bold" dir="ltr">{formatOrderPrice(selected.price_cents, lang)}</dd>
                   </div>
                   <div>
                     <dt style={{ color: "var(--muted)" }}>{a.created}</dt>
