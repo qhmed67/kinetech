@@ -8,6 +8,7 @@ import { CourseForm } from "./CourseForm";
 import { ServicesEditor } from "./ServicesEditor";
 import { Diagnostics } from "./Diagnostics";
 import { Settings } from "./Settings";
+import { OrdersManager } from "./OrdersManager";
 
 function Home() {
   const { t } = useLang();
@@ -76,6 +77,13 @@ export function AdminApp({ page }: { page: string }) {
       <AdminShell active="courses">
         {/* Keyed by slug: navigating new→edit must not reuse stale form state. */}
         <CourseForm key={editSlug} slug={editSlug} />
+      </AdminShell>
+    );
+  }
+  if (page === "orders") {
+    return (
+      <AdminShell active="orders">
+        <OrdersManager />
       </AdminShell>
     );
   }

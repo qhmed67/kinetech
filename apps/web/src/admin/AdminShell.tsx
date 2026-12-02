@@ -92,12 +92,13 @@ export function AdminShell({
       </header>
       <div className="kt-wrap grid gap-6 py-8 lg:grid-cols-[220px_1fr]">
         <nav
-          className="flex h-fit gap-1 overflow-x-auto rounded-[20px] border bg-white p-2 sm:p-3 lg:grid lg:content-start lg:overflow-visible lg:sticky lg:top-6"
+          className="flex h-fit flex-wrap justify-center gap-1 rounded-[20px] border bg-white p-2 sm:p-3 lg:grid lg:content-start lg:justify-start lg:overflow-visible lg:sticky lg:top-6"
           style={{ borderColor: "var(--kt-line)" }}
           aria-label="admin"
         >
           {nav("dashboard", a.dashT)}
           {nav("courses", a.coursesT)}
+          {nav("orders", a.ordersT)}
           {nav("services", a.servicesT)}
           {nav("users", a.usersT)}
           {nav("grading", a.gradingT)}
