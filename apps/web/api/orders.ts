@@ -219,7 +219,9 @@ function escapeHtml(value: string): string {
 
 function ticketUrl(code: string): string {
   const base = (env("PUBLIC_SITE_URL") || "https://kinetechtest.vercel.app").replace(/\/+$/, "");
-  return base + "/#/orders/" + code;
+  // Staff only: the admin panel opens the order's ticket in its detail
+  // panel. The student-facing #/orders/:code route is account-scoped.
+  return base + "/#/admin/orders?order=" + encodeURIComponent(code);
 }
 
 type OrderRow = {

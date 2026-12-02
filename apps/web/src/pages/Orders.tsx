@@ -91,7 +91,7 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
               <li key={order.id}>
                 <a
                   href={`#/orders/${order.code}`}
-                  className="group block border-b p-5 transition-colors last:border-b-0 hover:bg-[var(--surface)]"
+                  className="order-card group block border-b p-5 transition-colors last:border-b-0"
                   style={{ borderColor: "var(--kt-line)" }}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">

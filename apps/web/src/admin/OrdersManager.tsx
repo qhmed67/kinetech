@@ -92,9 +92,14 @@ export function OrdersManager() {
 
   useEffect(() => {
     if (!orders) return;
-    const requested = sessionStorage.getItem("kt-admin-order");
-    if (!requested) return;
+    const fromLink = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("order")?.toUpperCase() ?? null;
+    const fromDashboard = sessionStorage.getItem("kt-admin-order");
     sessionStorage.removeItem("kt-admin-order");
+    const requested = fromLink ?? fromDashboard;
+    if (!requested) return;
+    // Drop the deep-link query so selecting another order later is not
+    // overridden when the list reloads.
+    if (fromLink) window.history.replaceState(null, "", "#/admin/orders");
     if (orders.some((order) => order.code === requested)) {
       setFilter("all");
       setQuery("");
@@ -436,7 +441,7 @@ export function OrdersManager() {
                 <dl className="mt-2 grid grid-cols-2 gap-3 text-[11px]">
                   <div>
                     <dt style={{ color: "var(--muted)" }}>{a.price}</dt>
-                    <dd className="mt-0.5 font-bold" dir="ltr">{formatOrderPrice(selected.price_cents, lang)}</dd>
+                    <dd className="mt-0.5 text-right font-bold" dir="ltr">{formatOrderPrice(selected.price_cents, lang)}</dd>
                   </div>
                   <div>
                     <dt style={{ color: "var(--muted)" }}>{a.created}</dt>

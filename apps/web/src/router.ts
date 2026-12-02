@@ -26,7 +26,9 @@ export function courseIndex(slug: string): number {
 }
 
 export function parseHash(hash: string): Route {
-  const h = hash.replace(/^#\/?/, "");
+  // Query strings ride the hash (Telegram deep links such as
+  // #/admin/orders?order=KT-XXXXXX) but never change which page renders.
+  const h = hash.replace(/^#\/?/, "").split("?")[0];
   if (!h) return { name: "home" };
   // In-page anchors ride the hash router: home + scroll target (the hash
   // listener scrolls to top first; App scrolls to the anchor after paint).

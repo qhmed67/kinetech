@@ -100,6 +100,7 @@ h3{font-family:var(--font-display);font-weight:700;margin:0}
 .pillar-cell.accent{background:var(--kt-deep);color:var(--bg)}
 .pillar-cell.accent p{color:color-mix(in oklch, var(--bg) 78%, transparent)}
 .pillar-stack{display:grid;gap:24px;align-content:start}
+.order-card:hover{background:color-mix(in oklch,var(--accent) 8%,var(--surface))}
 .pillar-card{background:var(--surface);border:1px solid var(--kt-line);border-radius:var(--radius-panel);padding:28px}
 .svc{display:grid;grid-template-columns:.9fr 1.1fr;gap:24px;align-items:stretch;margin-top:24px}
 .svc-card{border:1px solid var(--kt-line);border-radius:var(--radius-panel);padding:32px;background:var(--bg)}
