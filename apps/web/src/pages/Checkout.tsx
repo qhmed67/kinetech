@@ -44,6 +44,15 @@ export function Checkout({
   const [apiError, setApiError] = useState<OrderApiError | null>(null);
   const attempt = useRef<string>(crypto.randomUUID());
   const signInHref = `signin.html?next=${encodeURIComponent(`/#/checkout/${slug}`)}`;
+  // Unpriced courses cannot become orders (the API rejects a zero price), so
+  // the booking still starts here and finishes as a WhatsApp message with the
+  // course link instead of a dead end.
+  const noPriceWhatsappUrl = supportWhatsappUrl(
+    o.noPriceWaMsg.replace("{course}", course?.name ?? slug).replace(
+      "{link}",
+      `${window.location.origin}/#/courses/${slug}`,
+    ),
+  );
 
   useEffect(() => {
     if (ready && !user) window.location.replace(signInHref);
@@ -96,7 +105,9 @@ export function Checkout({
               <IconBrandWhatsapp size={24} stroke={1.7} aria-hidden="true" />
             </span>
             <h1 className="mt-4 text-[24px] font-bold">{o.noPrice}</h1>
-            <a className="btn btn-primary mt-5" href={supportWhatsappUrl("")}>{t.detail.enroll}</a>
+            <p className="mt-2 text-[14px] leading-relaxed" style={{ color: "var(--muted)" }}>{o.noPriceSub}</p>
+          <a className="btn btn-primary mt-5" href={noPriceWhatsappUrl} target="_blank" rel="noreferrer">{o.noPriceWa}</a>
+          <a className="mt-4 block text-sm font-bold" href={`#/courses/${slug}`} style={{ color: "var(--accent)" }}>{o.backCourse}</a>
           </div>
         </div>
       </main>

@@ -6,8 +6,6 @@ import { useOutsideClick } from "@/hooks/use-outside-click";
 import { useLang } from "../components/lang";
 import { AnimImg } from "../components/SafeImg";
 
-const WA = "https://wa.me/201042031062";
-
 export function Courses() {
   const { lang, t } = useLang();
   const c = t.catalog;
@@ -229,11 +227,11 @@ export function Courses() {
                       className="mt-3 flex w-full flex-wrap items-center gap-4"
                     >
                       <a
-                        href={WA}
+                        href={`#/checkout/${course.slug}`}
                         className="btn btn-primary self-start"
                         draggable={false}
                       >
-                        {course.cta}
+                        {t.orders.checkoutTitle}
                       </a>
                       <a
                         href={`#/courses/${course.slug}`}
@@ -338,8 +336,8 @@ export function Courses() {
                 >
                   {activeCourse.quote}
                 </p>
-                <a href={WA} className="btn btn-primary mt-5 w-full">
-                  {activeCourse.cta}
+                <a href={`#/checkout/${activeCourse.slug}`} className="btn btn-primary mt-5 w-full">
+                  {t.orders.checkoutTitle}
                 </a>
                 <a
                   href={`#/courses/${activeCourse.slug}`}
