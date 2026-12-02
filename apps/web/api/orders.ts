@@ -3,8 +3,8 @@
 // The browser never supplies price, status, or enrollment; the server owns them.
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomBytes } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 type OrderStatus = "new" | "contacted" | "confirmed" | "paid" | "completed" | "cancelled";
 type ApiRequest = {
@@ -329,7 +329,7 @@ const NOT_FOUND = { ar: "الطلب غير موجود.", en: "Order not found." 
 const BAD_TRANSITION = { ar: "الحالة الحالية لا تسمح بالتغيير ده.", en: "This status change is not allowed." };
 const NOT_ADMIN = { ar: "مش مسموح.", en: "Not allowed." };
 
-export default async function handler(req: ApiRequest, res: ApiResponse): Promise<unknown> {
+async function ordersHandler(req: ApiRequest, res: ApiResponse): Promise<unknown> {
   return withLogging(req, res, async (s) => {
     if (req.method !== "POST") return fail(s, 405, "VAL_001", "method", "طريقة غير مسموحة.", "Method not allowed.");
     const envs = readEnv();
@@ -572,7 +572,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .eq("id", inserted.id);
       if (update.error) emit("warn", "order.telegram_save_failed", "could not save telegram ids", { order_id: inserted.id });
     } else {
-      const update = await service.from("orders").update({ telegram_error: card.error }).eq("id", inserted.id);
+      const telegramError = "error" in card ? card.error : "send_failed";
+      const update = await service.from("orders").update({ telegram_error: telegramError }).eq("id", inserted.id);
       if (update.error) emit("warn", "order.telegram_save_failed", "could not save telegram error", { order_id: inserted.id });
     }
 
@@ -582,4 +583,330 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   });
 }
 
+type TgUser = { id: number; first_name?: string; username?: string; is_bot?: boolean };
+type TgChat = { id: number; type?: string };
+type TgMessage = { message_id: number; chat: TgChat; from?: TgUser; text?: string };
+type TgCallback = { id: string; from: TgUser; message?: TgMessage; data?: string };
+type TgUpdate = { update_id?: number; message?: TgMessage; callback_query?: TgCallback };
+type TgDb = SupabaseClient<any, "public", "public", any, any>;
 
+function sameSecret(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function readTelegramBody(req: ApiRequest): TgUpdate | null {
+  const raw = req.body;
+  if (typeof raw === "string") {
+    if (raw.length > 64000) return null;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as TgUpdate) : null;
+    } catch {
+      return null;
+    }
+  }
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as TgUpdate) : null;
+}
+
+function webhookError(res: ApiResponse, status: number, code: string, ar: string, en: string): unknown {
+  return res.status(status).json({ ok: false, code, ar, en });
+}
+
+function adminUrl(): string {
+  const base = (env("PUBLIC_SITE_URL") || "https://kinetechtest.vercel.app").replace(/\/+$/, "");
+  return base + "/#/admin/orders";
+}
+
+function statusMessage(order: OrderRow): string {
+  const name = order.customer_name;
+  const course = order.course_title;
+  if (order.status === "contacted") return "أهلاً " + name + "، تواصلنا معاك بخصوص حجز كورس " + course + ". لو محتاج أي حاجة، رد علينا هنا.";
+  if (order.status === "confirmed") return "أهلاً " + name + "، حجزك في كورس " + course + " اتأكد. هنتواصل معاك لتأكيد الموعد والدفع.";
+  if (order.status === "paid") return "أهلاً " + name + "، وصلنا دفعتك لكورس " + course + ". بنراجعها وهنفعّل وصولك.";
+  if (order.status === "completed") return "أهلاً " + name + "، تم إكمال حجزك في كورس " + course + ". أهلاً بيك.";
+  if (order.status === "cancelled") return "أهلاً " + name + "، تم إلغاء حجزك في كورس " + course + ". لو ده مش مقصود، كلمنا.";
+  return "أهلاً " + name + "، عندنا طلب حجز لكورس " + course + ". هنراجعه ونتواصل معاك.";
+}
+
+function whatsappStatusUrl(order: OrderRow): string {
+  return "https://wa.me/" + order.whatsapp + "?text=" + encodeURIComponent(statusMessage(order));
+}
+
+function staffIds(): number[] {
+  const raw = env("TELEGRAM_STAFF_IDS");
+  if (!raw) return [];
+  return raw.split(",").map((part) => Number(part.trim())).filter((id) => Number.isSafeInteger(id) && id > 0);
+}
+
+async function isStaff(service: TgDb, userId: number): Promise<boolean> {
+  if (staffIds().includes(userId)) return true;
+  const { data, error } = await service
+    .from("telegram_staff")
+    .select("active")
+    .eq("telegram_user_id", userId)
+    .maybeSingle();
+  if (error) {
+    emit("warn", "telegram.staff_read_failed", "staff read failed", { user_id: userId });
+    return false;
+  }
+  return Boolean(data && (data as { active?: boolean }).active);
+}
+
+async function bumpLoginAttempts(service: TgDb, userId: number): Promise<number | null> {
+  const windowStart = new Date(Math.floor(Date.now() / 600000) * 600000);
+  const { data, error } = await service.rpc("bump_order_rate_limit", {
+    p_key: "tg-login:" + userId,
+    p_window_start: windowStart.toISOString(),
+    p_limit: 5,
+  });
+  if (error) {
+    emit("warn", "telegram.login_rate_failed", "login rate limit failed", { user_id: userId });
+    return null;
+  }
+  return typeof data === "number" ? data : null;
+}
+
+async function grantStaff(service: TgDb, from: TgUser): Promise<boolean> {
+  const name = (from.first_name || from.username || "staff").slice(0, 80);
+  const insert = await service.from("telegram_staff").insert({
+    telegram_user_id: from.id,
+    name,
+    role: "staff",
+    active: true,
+  });
+  if (insert.error && insert.error.code !== "23505") {
+    emit("error", "telegram.grant_failed", "staff grant failed", { user_id: from.id }, {
+      code: "DB_001",
+      type: "PostgresError",
+      message: insert.error.message.slice(0, 200),
+    });
+    return false;
+  }
+  return isStaff(service, from.id);
+}
+
+function helpText(): string {
+  return [
+    "<b>أوامر البوت</b>",
+    "/orders — آخر الطلبات",
+    "/help — المساعدة",
+    "",
+    "كارت كل طلب فيه أزرار الحالة. تغيير الحالة بيجهز رسالة واتساب للطالب.",
+  ].join("\n");
+}
+
+function startText(): string {
+  return [
+    "<b>مرحباً بك في KineTech</b>",
+    "ده بوت متابعة الطلبات. اختار من الأوامر:",
+    "/orders — آخر الطلبات",
+    "/help — المساعدة",
+  ].join("\n");
+}
+
+async function sendTelegram(chatId: number, text: string, markup?: TgButton[][]): Promise<boolean> {
+  const result = await telegram("sendMessage", {
+    chat_id: chatId,
+    text,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+    ...(markup ? { reply_markup: { inline_keyboard: markup } } : {}),
+  });
+  return result?.ok === true;
+}
+
+async function answerCallback(id: string, text?: string, alert = false): Promise<void> {
+  await telegram("answerCallbackQuery", { callback_query_id: id, text: text || "", show_alert: alert });
+}
+
+async function sendOrderList(service: TgDb, chatId: number): Promise<void> {
+  const { data, error } = await service
+    .from("orders")
+    .select("code,course_title,customer_name,status,created_at")
+    .order("created_at", { ascending: false })
+    .limit(8);
+  if (error) {
+    await sendTelegram(chatId, "تعذر قراءة الطلبات. جرّب تاني.");
+    return;
+  }
+  const rows = (data ?? []) as Array<{ code: string; course_title: string; customer_name: string; status: OrderStatus; created_at: string }>;
+  if (rows.length === 0) {
+    await sendTelegram(chatId, "مفيش طلبات لسه.");
+    return;
+  }
+  const lines = ["<b>آخر الطلبات</b>"];
+  for (const row of rows) {
+    lines.push("");
+    lines.push("<code>" + escapeHtml(row.code) + "</code> — " + escapeHtml(row.course_title));
+    lines.push(escapeHtml(row.customer_name) + " · " + LABEL[row.status] + " · " + row.created_at.slice(0, 10));
+  }
+  await sendTelegram(chatId, lines.join("\n"), [[{ text: "لوحة الطلبات", url: adminUrl() }]]);
+}
+
+async function webhookHandler(req: ApiRequest, res: ApiResponse): Promise<unknown> {
+  return withLogging(req, res, async (s) => {
+    if (req.method !== "POST") return webhookError(s, 405, "VAL_001", "طريقة غير مسموحة.", "Method not allowed.");
+
+    const webhookSecret = env("TELEGRAM_WEBHOOK_SECRET");
+    const suppliedSecret = headerFirst(req.headers, "x-telegram-bot-api-secret-token");
+    if (!webhookSecret) return webhookError(s, 500, "SYS_002", "إعدادات البوت ناقصة.", "Bot configuration is missing.");
+    if (!sameSecret(webhookSecret, suppliedSecret)) return webhookError(s, 401, "AUTH_001", "مش مسموح.", "Not allowed.");
+
+    const url = env("SUPABASE_URL");
+    const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey || !env("TELEGRAM_BOT_TOKEN")) {
+      return webhookError(s, 500, "SYS_002", "إعدادات الخادم ناقصة.", "Server configuration is missing.");
+    }
+
+    const update = readTelegramBody(req);
+    if (!update) return s.status(200).json({ ok: true });
+    const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+    try {
+      const callback = update.callback_query;
+      if (callback) {
+        if (!(await isStaff(service, callback.from.id))) {
+          await answerCallback(callback.id, "مش مسموح.", true);
+          emit("warn", "telegram.callback_denied", "callback denied", { user_id: callback.from.id, update_id: update.update_id });
+          return s.status(200).json({ ok: true });
+        }
+        const match = /^o:(KT-[A-Z0-9]{6}):(new|contacted|confirmed|paid|completed|cancelled)$/.exec(callback.data || "");
+        if (!match) {
+          await answerCallback(callback.id, "طلب غير معروف.", true);
+          return s.status(200).json({ ok: true });
+        }
+        const code = match[1];
+        const status = match[2] as OrderStatus;
+        const { data: rpc, error: rpcError } = await service.rpc("apply_order_transition", {
+          p_code: code,
+          p_to: status,
+          p_actor: "telegram",
+          p_note: null,
+          p_actor_id: null,
+        });
+        if (rpcError) {
+          await answerCallback(callback.id, "تعذر تحديث الطلب. جرّب تاني.", true);
+          emit("error", "telegram.transition_failed", "transition failed", { code, status }, {
+            code: "DB_001",
+            type: "PostgresError",
+            message: rpcError.message.slice(0, 200),
+          });
+          return s.status(200).json({ ok: true });
+        }
+        const result = rpc as { ok?: boolean; error?: string; applied?: boolean };
+        if (!result?.ok) {
+          const message = result?.error === "invalid_transition" ? "التغيير ده مش مسموح من الحالة الحالية." : "الطلب مش موجود.";
+          await answerCallback(callback.id, message, true);
+          return s.status(200).json({ ok: true });
+        }
+        if (result.applied !== true) {
+          await answerCallback(callback.id, "الحالة محدثة بالفعل.");
+          return s.status(200).json({ ok: true });
+        }
+
+        const { data: after, error: afterError } = await service
+          .from("orders")
+          .select(ORDER_COLUMNS)
+          .eq("code", code)
+          .single();
+        if (afterError || !after) {
+          await answerCallback(callback.id, "تم التحديث، لكن تعذر قراءة الكارت.", true);
+          return s.status(200).json({ ok: true });
+        }
+        const order = after as unknown as OrderRow;
+        const chatId = callback.message?.chat.id;
+        const messageId = callback.message?.message_id;
+        let edited = false;
+        if (chatId && messageId) {
+          const edit = await telegram("editMessageText", {
+            chat_id: chatId,
+            message_id: messageId,
+            text: cardText(order, "update"),
+            parse_mode: "HTML",
+            disable_web_page_preview: true,
+            reply_markup: { inline_keyboard: keyboard(order) },
+          });
+          edited = edit?.ok === true;
+          if (!edited) await sendTelegram(chatId, cardText(order, "update"), keyboard(order));
+          await sendTelegram(
+            chatId,
+            "الحالة اتحدثت إلى <b>" + LABEL[order.status] + "</b>.\nاضغط الزرار لفتح واتساب الطالب بالرسالة الجاهزة.",
+            [[{ text: "إرسال الحالة واتساب", url: whatsappStatusUrl(order) }]],
+          );
+        }
+        const updateError = await service.from("orders").update({ telegram_error: edited ? null : "edit_failed" }).eq("id", order.id);
+        if (updateError.error) emit("warn", "telegram.state_save_failed", "state save failed", { order_id: order.id });
+        await answerCallback(callback.id, "تم تحديث الحالة.");
+        emit("info", "telegram.transition", "telegram transition", { code, status, user_id: callback.from.id, edited });
+        return s.status(200).json({ ok: true });
+      }
+
+      const message = update.message;
+      if (!message || !message.from) return s.status(200).json({ ok: true });
+      if (message.chat.type && message.chat.type !== "private") return s.status(200).json({ ok: true });
+
+      const text = (message.text || "").trim();
+      const command = text.split(/\s+/)[0].split("@")[0].toLowerCase();
+      const authorized = await isStaff(service, message.from.id);
+
+      if (!authorized) {
+        if (!text || command === "/start" || command === "/help") {
+          await sendTelegram(message.chat.id, "ابعت كلمة مرور البوت عشان تقدر تدير الطلبات.");
+          return s.status(200).json({ ok: true });
+        }
+        const expected = env("TELEGRAM_ACCESS_PASSWORD");
+        if (!expected) {
+          await sendTelegram(message.chat.id, "دخول البوت مش مظبوط. كلم المسؤول.");
+          emit("warn", "telegram.password_missing", "password missing", { user_id: message.from.id });
+          return s.status(200).json({ ok: true });
+        }
+        const attempts = await bumpLoginAttempts(service, message.from.id);
+        if (attempts === null) {
+          await sendTelegram(message.chat.id, "تعذر التحقق دلوقتي. جرّب تاني.");
+          return s.status(200).json({ ok: true });
+        }
+        if (attempts > 5) {
+          await sendTelegram(message.chat.id, "محاولات كتير. جرّب تاني بعد 10 دقائق.");
+          return s.status(200).json({ ok: true });
+        }
+        if (!sameSecret(text.slice(0, 200), expected)) {
+          await sendTelegram(message.chat.id, "كلمة المرور غلط. فاضل " + Math.max(0, 5 - attempts) + " محاولة.");
+          emit("warn", "telegram.password_failed", "password failed", { user_id: message.from.id, attempts });
+          return s.status(200).json({ ok: true });
+        }
+        const granted = await grantStaff(service, message.from);
+        if (!granted) {
+          await sendTelegram(message.chat.id, "الحساب مش مفعّل. كلم المسؤول.");
+          return s.status(200).json({ ok: true });
+        }
+        await sendTelegram(message.chat.id, startText());
+        emit("info", "telegram.staff_granted", "staff granted", { user_id: message.from.id });
+        return s.status(200).json({ ok: true });
+      }
+
+      if (command === "/orders") {
+        await sendOrderList(service, message.chat.id);
+      } else if (command === "/start") {
+        await sendTelegram(message.chat.id, startText());
+      } else {
+        await sendTelegram(message.chat.id, helpText());
+      }
+      return s.status(200).json({ ok: true });
+    } catch (error) {
+      emit("error", "telegram.update_failed", "telegram update failed", { update_id: update.update_id }, {
+        code: "SYS_001",
+        type: error instanceof Error ? error.name : "Error",
+        message: error instanceof Error ? error.message.slice(0, 300) : "unhandled error",
+      });
+      return s.status(200).json({ ok: true });
+    }
+  });
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse): Promise<unknown> {
+  if (headerFirst(req.headers, "x-telegram-bot-api-secret-token") !== "") return webhookHandler(req, res);
+  return ordersHandler(req, res);
+}
