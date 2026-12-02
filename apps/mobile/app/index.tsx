@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   AppState,
   BackHandler,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -149,6 +150,11 @@ export default function Shell() {
       onWebMessage((message) => {
         if (message.type === "playVideo") {
           router.push(`/player?lessonId=${encodeURIComponent(message.lessonId)}` as never);
+        }
+        if (message.type === "openExternal") {
+          // The shell opens it in the device browser; the WebView itself
+          // never leaves the app's own origin.
+          void Linking.openURL(message.url).catch(() => {});
         }
         if (message.type === "watermark") {
           // The identity the native layer floats over the playback.

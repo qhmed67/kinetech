@@ -26,7 +26,13 @@ export type WebToNative =
    * shell uses it so the hardware back button can collapse the overlay via
    * `closeExpand` instead of leaving the app.
    */
-  | { v: 1; type: "player-fullscreen"; expanded: boolean };
+  | { v: 1; type: "player-fullscreen"; expanded: boolean }
+/**
+ * Open a site the page cannot open itself: the WebView only allows the app's
+ * own origin, so anything else (an InstaPay page, WhatsApp) is handed to the
+ * shell, which opens it in the device browser. https and wa.me only.
+ */
+| { v: 1; type: "openExternal"; url: string };
 
 export type NativeToWeb =
   | { v: 1; type: "playerClosed"; lessonId: string; progressSec: number }
@@ -108,6 +114,20 @@ export function parseMessage(raw: unknown): BridgeMessage | null {
         : null;
     case "player-fullscreen":
       return typeof data.expanded === "boolean" ? { v: 1, type, expanded: data.expanded } : null;
+    case "openExternal": {
+      // Only absolute https pages or wa.me deep links leave the shell: the
+      // handler on the native side opens the system browser, so anything
+      // else (a custom scheme, a javascript: URL) must never get through.
+      if (!isNonEmptyString(data.url) || data.url.length > 2048) return null;
+      try {
+        const url = new URL(data.url);
+        const allowed =
+          url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "wa.me");
+        return allowed ? { v: 1, type, url: url.toString() } : null;
+      } catch {
+        return null;
+      }
+    }
     case "player-orientation-settled":
       return (
         (data.orientation === "landscape" || data.orientation === "portrait") &&
@@ -128,7 +148,8 @@ export function isWebToNative(message: BridgeMessage): message is WebToNative {
     message.type === "logout" ||
     message.type === "downloadLesson" ||
     message.type === "watermark" ||
-    message.type === "player-fullscreen"
+    message.type === "player-fullscreen" ||
+    message.type === "openExternal"
   );
 }
 
