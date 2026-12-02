@@ -33,8 +33,8 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
       <main id="content" className="section" style={{ paddingTop: 28 }}>
         <div className="kt-wrap max-w-[820px]">
           <div className="h-9 w-48 animate-pulse rounded motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
-          <div className="mt-6 h-28 animate-pulse rounded-[18px] motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
-          <div className="mt-3 h-28 animate-pulse rounded-[18px] motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
+          <div className="mt-6 h-28 animate-pulse motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
+          <div className="mt-3 h-28 animate-pulse motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
         </div>
       </main>
     );
@@ -44,7 +44,7 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
     return (
       <main id="content" className="section" style={{ paddingTop: 28 }}>
         <div className="kt-wrap max-w-[560px]">
-          <div className="rounded-[22px] border bg-white p-7 text-center" style={{ borderColor: "var(--kt-line)" }}>
+          <div className="border bg-white p-7 text-center" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
             <h1 className="text-[25px] font-bold">{o.signInFirst}</h1>
             <a className="btn btn-primary mt-5" href={signInHref}>{o.signIn}</a>
           </div>
@@ -54,28 +54,29 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
   }
 
   return (
-    <main id="content" className="section" style={{ paddingTop: 28 }}>
+    <main id="content" className="section" style={{ paddingTop: 28, background: "var(--surface)" }}>
       <div className="kt-wrap max-w-[820px]">
         <a href="#/dashboard" className="text-sm font-bold" style={{ color: "var(--accent)" }}>{o.backDashboard}</a>
-        <h1 className="mt-4 text-[32px] font-bold md:text-[40px]">{o.title}</h1>
-        <p className="mt-2 text-[14px]" style={{ color: "var(--muted)" }}>{o.orderListSub}</p>
+        <p className="mt-5 text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--muted)" }}>KINETECH / BOOKINGS</p>
+        <h1 className="mt-1 text-[34px] font-bold leading-none md:text-[44px]" style={{ fontFamily: "var(--font-display)", letterSpacing: "-.03em" }}>{o.title}</h1>
+        <p className="mt-2 text-[13px] leading-6" style={{ color: "var(--muted)" }}>{o.orderListSub}</p>
 
         {failed && (
-          <div className="mt-6 rounded-[14px] border bg-white p-5" style={{ borderColor: "var(--kt-line)" }}>
+          <div className="mt-5 border bg-white p-5" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
             <p className="text-sm font-semibold" style={{ color: "#B3261E" }}>{o.loadFail}</p>
             <button type="button" className="btn btn-secondary mt-3" onClick={() => { setReload((v) => v + 1); }}>{o.admin.refresh}</button>
           </div>
         )}
 
         {!failed && orders === null && (
-          <div className="mt-6 space-y-3">
-            <div className="h-28 animate-pulse rounded-[18px] motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
-            <div className="h-28 animate-pulse rounded-[18px] motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
+          <div className="mt-5 space-y-3">
+            <div className="h-28 animate-pulse motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
+            <div className="h-28 animate-pulse motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
           </div>
         )}
 
         {!failed && orders !== null && orders.length === 0 && (
-          <div className="mt-6 rounded-[22px] border bg-white px-6 py-10 text-center" style={{ borderColor: "var(--kt-line)" }}>
+          <div className="mt-5 border bg-white px-6 py-10 text-center" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: "var(--teal-soft)" }}>
               <IconTicket size={26} stroke={1.6} aria-hidden="true" style={{ color: "var(--kt-deep)" }} />
             </span>
@@ -85,12 +86,12 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
         )}
 
         {!failed && orders !== null && orders.length > 0 && (
-          <ul className="mt-6 space-y-3">
+          <ul className="mt-5 border bg-white" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
             {orders.map((order) => (
               <li key={order.id}>
                 <a
                   href={`#/orders/${order.code}`}
-                  className="group block rounded-[18px] border bg-white p-5 transition-colors hover:border-[var(--accent)]"
+                  className="group block border-b p-5 transition-colors last:border-b-0 hover:bg-[var(--surface)]"
                   style={{ borderColor: "var(--kt-line)" }}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">

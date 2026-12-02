@@ -201,10 +201,10 @@ export function OrdersManager() {
       type="button"
       onClick={() => setFilter(value)}
       aria-pressed={filter === value}
-      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold transition-colors"
+      className="inline-flex items-center gap-1.5 border px-3 py-2 text-[11px] font-bold transition-colors"
       style={
         filter === value
-          ? { background: "var(--kt-deep)", borderColor: "var(--kt-deep)", color: "#fff" }
+          ? { background: "var(--kt-deep)", borderColor: "var(--kt-deep)", color: "var(--bg)" }
           : { background: "#fff", borderColor: "var(--kt-line)", color: "var(--muted)" }
       }
     >
@@ -216,23 +216,24 @@ export function OrdersManager() {
   );
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold" style={{ fontFamily: "var(--font-display)" }}>{a.title}</h1>
-          <p className="mt-1 max-w-[60ch] text-sm" style={{ color: "var(--muted)" }}>{a.sub}</p>
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4" style={{ borderColor: "color-mix(in srgb, var(--kt-deep) 16%, transparent)" }}>
+        <div className="min-w-0 border-s-[3px] ps-3" style={{ borderColor: "var(--kt-teal)" }}>
+          <p className="text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--muted)" }}>KINETECH / ORDERS</p>
+          <h1 className="mt-1 text-[28px] font-bold leading-none" style={{ fontFamily: "var(--font-display)", letterSpacing: "-.03em" }}>{a.title}</h1>
+          <p className="mt-2 max-w-[64ch] text-[12.5px] leading-6" style={{ color: "var(--muted)" }}>{a.sub}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void load()} disabled={orders === null && !error} className="btn btn-secondary">
+          <button type="button" onClick={() => void load()} disabled={orders === null && !error} className="btn btn-secondary" style={{ borderRadius: 2, minHeight: 40 }}>
             {a.refresh}
           </button>
-          <button type="button" onClick={exportCsv} disabled={visible.length === 0} className="btn btn-primary">
+          <button type="button" onClick={exportCsv} disabled={visible.length === 0} className="btn btn-primary" style={{ borderRadius: 2, minHeight: 40 }}>
             {a.exportCsv}
           </button>
         </div>
       </div>
 
-      <div className="grid gap-3 rounded-[20px] border bg-white p-3 sm:p-4" style={{ borderColor: "var(--kt-line)" }}>
+      <div className="grid gap-3 border bg-white p-3 sm:p-4" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
         <label htmlFor="orders-search" className="sr-only">{a.searchPh}</label>
         <input
           id="orders-search"
@@ -241,8 +242,8 @@ export function OrdersManager() {
           onChange={(event) => setQuery(event.target.value)}
           placeholder={a.searchPh}
           dir="auto"
-          className="min-h-11 w-full rounded-xl border bg-white px-4 text-sm outline-none"
-          style={{ borderColor: "var(--kt-line)" }}
+          className="min-h-11 w-full border bg-white px-4 text-sm outline-none focus:border-[var(--accent)]"
+          style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}
         />
         <div className="flex flex-wrap gap-2" role="group" aria-label={a.title}>
           {chip("all", a.all)}
@@ -251,14 +252,14 @@ export function OrdersManager() {
       </div>
 
       {error !== "" && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border p-4 text-sm font-bold" style={{ borderColor: "#E7B4B0", background: "#FFF4F3", color: "#B3261E" }}>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-s-2 p-4 text-sm font-bold" style={{ borderColor: "#B3261E", background: "#FFF4F3", color: "#B3261E", borderRadius: 2 }}>
           <span>{error}</span>
           <button type="button" onClick={() => void load()} className="font-bold underline">{a.refresh}</button>
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-        <section className="min-w-0 overflow-hidden rounded-[24px] border bg-white" style={{ borderColor: "var(--kt-line)" }} aria-label={a.title}>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
+        <section className="min-w-0 overflow-hidden border bg-white" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }} aria-label={a.title}>
           {orders === null && error === "" ? (
             <div className="grid gap-2 p-4" aria-label="loading">
               {[0, 1, 2, 3].map((row) => (
@@ -277,8 +278,8 @@ export function OrdersManager() {
                       type="button"
                       onClick={() => setSelectedCode(order.code)}
                       aria-pressed={active}
-                      className="block w-full p-4 text-start transition-colors hover:bg-neutral-50"
-                      style={active ? { background: "var(--surface)", boxShadow: "inset 3px 0 0 var(--accent)" } : undefined}
+                      className="block w-full px-4 py-3.5 text-start transition-colors hover:bg-[var(--surface)]"
+                      style={active ? { background: "var(--surface)", boxShadow: "inset 2px 0 0 var(--kt-teal)" } : undefined}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <span dir="ltr" className="text-sm font-bold" style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>{order.code}</span>
@@ -298,7 +299,7 @@ export function OrdersManager() {
           )}
         </section>
 
-        <aside className="min-w-0 self-start rounded-[24px] border bg-white p-4 sm:p-5 lg:sticky lg:top-6" style={{ borderColor: "var(--kt-line)" }} aria-live="polite">
+        <aside className="min-w-0 self-start border bg-white p-4 sm:p-5 lg:sticky lg:top-5" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }} aria-live="polite">
           {!selected ? (
             <p className="text-sm" style={{ color: "var(--muted)" }}>{a.select}</p>
           ) : (
@@ -312,10 +313,10 @@ export function OrdersManager() {
                   <OrderStatusBadge status={selected.status} />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => void copyCode()} className="rounded-full border px-3 py-1.5 text-xs font-bold" style={{ borderColor: "var(--kt-line)", color: "var(--accent)" }}>
+                  <button type="button" onClick={() => void copyCode()} className="border px-3 py-1.5 text-[11px] font-bold" style={{ borderColor: "var(--kt-line)", color: "var(--accent)", borderRadius: 2 }}>
                     {copied ? t.orders.copied : t.orders.copy}
                   </button>
-                  <a href={"#/orders/" + selected.code} className="rounded-full border px-3 py-1.5 text-xs font-bold" style={{ borderColor: "var(--kt-line)", color: "var(--accent)" }}>
+                  <a href={"#/orders/" + selected.code} className="border px-3 py-1.5 text-[11px] font-bold" style={{ borderColor: "var(--kt-line)", color: "var(--accent)", borderRadius: 2 }}>
                     {a.viewTicket}
                   </a>
                 </div>
@@ -342,7 +343,7 @@ export function OrdersManager() {
               </dl>
 
               {selected.note && (
-                <div className="rounded-xl p-3" style={{ background: "var(--surface)" }}>
+                <div className="border-s-2 p-3" style={{ background: "var(--surface)", borderColor: "var(--kt-teal)", borderRadius: 2 }}>
                   <p className="text-xs font-bold uppercase tracking-[0.08em]" style={{ color: "var(--muted)", fontFamily: "var(--font-display)" }}>{a.note}</p>
                   <p className="mt-1 whitespace-pre-wrap break-words text-sm">{selected.note}</p>
                 </div>
@@ -388,7 +389,7 @@ export function OrdersManager() {
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                   placeholder={a.transitionNotePh}
-                  className="mt-2 w-full resize-y rounded-xl border bg-white p-3 text-sm outline-none"
+                  className="mt-2 w-full resize-y border bg-white p-3 text-sm outline-none focus:border-[var(--accent)]"
                   style={{ borderColor: "var(--kt-line)" }}
                 />
                 <div className="mt-3">
@@ -407,7 +408,7 @@ export function OrdersManager() {
                             disabled={busy !== null}
                             onClick={() => void update(status)}
                             className={danger ? "btn" : secondary ? "btn btn-secondary" : "btn btn-primary"}
-                            style={danger ? { background: "#B3261E", borderColor: "#B3261E", color: "#fff" } : undefined}
+                            style={danger ? { background: "#B3261E", borderColor: "#B3261E", color: "#fff", borderRadius: 2, minHeight: 38 } : { borderRadius: 2, minHeight: 38 }}
                           >
                             {busy === status ? "…" : orderStatusLabel(status, t)}
                           </button>
@@ -417,12 +418,12 @@ export function OrdersManager() {
                   </div>
                 </div>
                 {telegramWarn && (
-                  <p role="status" className="mt-3 rounded-xl p-3 text-sm font-bold" style={{ background: "#FFF8E6", color: "#9A6B00" }}>
+                  <p role="status" className="mt-3 border-s-2 p-3 text-sm font-bold" style={{ background: "#FFF8E6", color: "#9A6B00", borderColor: "#9A6B00", borderRadius: 2 }}>
                     {a.telegramFail}
                   </p>
                 )}
                 {actionError !== "" && (
-                  <p role="alert" className="mt-3 rounded-xl p-3 text-sm font-bold" style={{ background: "#FFF4F3", color: "#B3261E" }}>
+                  <p role="alert" className="mt-3 border-s-2 p-3 text-sm font-bold" style={{ background: "#FFF4F3", color: "#B3261E", borderColor: "#B3261E", borderRadius: 2 }}>
                     {actionError}
                   </p>
                 )}
@@ -432,7 +433,7 @@ export function OrdersManager() {
         </aside>
       </div>
 
-      <div className="rounded-[20px] border bg-white p-5" style={{ borderColor: "var(--kt-line)" }}>
+      <div className="border bg-white p-4" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
         <h2 className="text-sm font-bold" style={{ fontFamily: "var(--font-display)" }}>{a.bot}</h2>
         <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{a.botHint}</p>
       </div>

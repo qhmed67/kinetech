@@ -69,35 +69,38 @@ function Home() {
   ];
 
   return (
-    <div className="grid gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="eyebrow" style={{ marginBottom: 8 }}>KineTech</p>
-          <h1 className="text-2xl font-bold sm:text-3xl" style={{ fontFamily: "var(--font-display)" }}>{a.dashT}</h1>
-          <p className="mt-2 max-w-[64ch] text-sm" style={{ color: "var(--muted)" }}>{a.homeSub}</p>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-5" style={{ borderColor: "color-mix(in srgb, var(--kt-deep) 16%, transparent)" }}>
+        <div className="min-w-0 border-s-[3px] ps-3" style={{ borderColor: "var(--kt-teal)" }}>
+          <p className="text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--muted)" }}>KINETECH / OPS</p>
+          <h1 className="mt-1 text-[30px] font-bold leading-none sm:text-[38px]" style={{ fontFamily: "var(--font-display)", letterSpacing: "-.03em" }}>{a.dashT}</h1>
+          <p className="mt-2 max-w-[64ch] text-[12.5px] leading-6" style={{ color: "var(--muted)" }}>{a.homeSub}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="#/admin/courses/new" className="btn btn-primary">
-            <IconPlus size={17} stroke={2} aria-hidden />
+          <a href="#/admin/courses/new" className="btn btn-primary" style={{ borderRadius: 2, minHeight: 42 }}>
+            <IconPlus size={16} stroke={2} aria-hidden />
             {a.addCourse}
           </a>
-          <a href="#/admin/orders" className="btn btn-secondary">{a.ordersT}</a>
+          <a href="#/admin/orders" className="btn btn-secondary" style={{ borderRadius: 2, minHeight: 42 }}>{a.ordersT}</a>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div
+        className="grid grid-cols-2 border bg-white sm:grid-cols-4"
+        style={{ borderColor: "var(--kt-line)" }}
+      >
         {stats.map(({ label, value, to, Icon }) => (
           <a
             key={label}
             href={to}
-            className="rounded-[20px] border bg-white p-4 transition-colors hover:border-[var(--accent)]"
+            className="border-b border-e p-4 transition-colors last:border-e-0 hover:bg-[var(--surface)] sm:border-b-0"
             style={{ borderColor: "var(--kt-line)" }}
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold sm:text-sm" style={{ color: "var(--muted)" }}>{label}</p>
-              <Icon size={18} stroke={1.8} aria-hidden />
+              <p className="text-[9px] font-bold uppercase tracking-[0.12em] sm:text-[10px]" style={{ color: "var(--muted)" }}>{label}</p>
+              <Icon size={16} stroke={1.8} aria-hidden style={{ color: "var(--muted)" }} />
             </div>
-            <p className="mt-2 text-2xl font-bold sm:text-3xl" dir="ltr" style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>
+            <p className="mt-3 text-[32px] font-bold leading-none sm:text-[38px]" dir="ltr" style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>
               {value}
             </p>
           </a>
@@ -105,10 +108,10 @@ function Home() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,.6fr)]">
-        <section className="overflow-hidden rounded-[24px] border bg-white" style={{ borderColor: "var(--kt-line)" }}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4" style={{ borderColor: "var(--kt-line)" }}>
-            <h2 className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{a.latestOrders}</h2>
-            <a href="#/admin/orders" className="text-sm font-bold" style={{ color: "var(--accent)" }}>{a.ordersT}</a>
+        <section className="overflow-hidden border bg-white" style={{ borderColor: "var(--kt-line)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 p-4" style={{ borderColor: "var(--kt-deep)" }}>
+            <h2 className="text-[17px] font-bold" style={{ fontFamily: "var(--font-display)" }}>{a.latestOrders}</h2>
+            <a href="#/admin/orders" className="font-mono text-[10px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--accent)" }}>{a.ordersT} / {orders?.length ?? "—"}</a>
           </div>
           {ordersFailed && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 text-sm" style={{ borderColor: "var(--kt-line)", color: "var(--muted)" }}>
@@ -158,17 +161,19 @@ function Home() {
           )}
         </section>
 
-        <section className="h-fit rounded-[24px] border bg-white p-4" style={{ borderColor: "var(--kt-line)" }}>
-          <h2 className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{a.quickT}</h2>
-          <div className="mt-2 grid gap-1">
+        <section className="h-fit border bg-white" style={{ borderColor: "var(--kt-line)" }}>
+          <div className="border-b-2 p-4" style={{ borderColor: "var(--kt-deep)" }}>
+            <h2 className="text-[17px] font-bold" style={{ fontFamily: "var(--font-display)" }}>{a.quickT}</h2>
+          </div>
+          <div className="grid">
             {quick.map(({ label, href, Icon }) => (
               <a
                 key={label}
                 href={href}
-                className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold transition-colors hover:bg-[var(--surface)]"
-                style={{ color: "var(--fg)" }}
+                className="flex min-h-12 items-center gap-3 border-b px-4 text-[12.5px] font-bold transition-colors last:border-b-0 hover:bg-[var(--surface)]"
+                style={{ color: "var(--fg)", borderColor: "var(--kt-line)" }}
               >
-                <Icon size={18} stroke={1.8} aria-hidden />
+                <Icon size={17} stroke={1.8} aria-hidden style={{ color: "var(--muted)" }} />
                 {label}
               </a>
             ))}
