@@ -142,7 +142,11 @@ function Home() {
             <ul>
               {latest.map((order) => (
                 <li key={order.id} className="border-b last:border-b-0" style={{ borderColor: "var(--kt-line)" }}>
-                  <a href={`#/orders/${order.code}`} className="flex flex-wrap items-center gap-3 p-4 transition-colors hover:bg-[var(--surface)]">
+                  <a
+                  href="#/admin/orders"
+                  onClick={() => sessionStorage.setItem("kt-admin-order", order.code)}
+                  className="flex flex-wrap items-center gap-3 p-4 transition-colors hover:bg-[var(--surface)]"
+                >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span dir="ltr" className="text-sm font-bold" style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>{order.code}</span>
