@@ -94,7 +94,7 @@ export function DashboardRail({
   return (
     <nav
       aria-label="dashboard"
-      className="sticky top-0 hidden h-dvh shrink-0 flex-col overflow-y-auto bg-white px-4 py-5 xl:flex"
+      className="sticky top-0 hidden h-dvh shrink-0 flex-col overflow-x-hidden overflow-y-auto bg-white px-4 py-5 transition-[width] duration-300 ease-out motion-reduce:transition-none xl:flex"
       style={{ width: collapsed ? 84 : 232 }}
     >
       <div className={`flex gap-2.5 ${collapsed ? "flex-col items-center" : "items-center"}`}>
@@ -127,7 +127,7 @@ export function DashboardRail({
             size={16}
             stroke={2}
             aria-hidden="true"
-            className={collapsed ? "rtl:rotate-180" : "ltr:rotate-180"}
+            className={`transition-transform duration-300 ${collapsed ? "rtl:rotate-180" : "ltr:rotate-180"}`}
           />
         </button>
       </div>
