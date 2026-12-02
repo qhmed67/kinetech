@@ -92,9 +92,14 @@ export function OrdersManager() {
 
   useEffect(() => {
     if (!orders) return;
-    const requested = sessionStorage.getItem("kt-admin-order");
-    if (!requested) return;
+    const fromLink = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("order")?.toUpperCase() ?? null;
+    const fromDashboard = sessionStorage.getItem("kt-admin-order");
     sessionStorage.removeItem("kt-admin-order");
+    const requested = fromLink ?? fromDashboard;
+    if (!requested) return;
+    // Drop the deep-link query so selecting another order later is not
+    // overridden when the list reloads.
+    if (fromLink) window.history.replaceState(null, "", "#/admin/orders");
     if (orders.some((order) => order.code === requested)) {
       setFilter("all");
       setQuery("");
