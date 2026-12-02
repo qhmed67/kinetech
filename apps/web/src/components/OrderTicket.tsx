@@ -89,7 +89,7 @@ export function OrderTicket({ order }: { order: CourseOrder }) {
             </div>
             <div className="min-w-0">
               <dt className="text-[10px]" style={{ color: "var(--muted)" }}>{o.whatsapp}</dt>
-              <dd className="mt-0.5 font-mono text-[12px] font-bold" dir="ltr">{formatWhatsapp(order.whatsapp)}</dd>
+              <dd className="mt-0.5 font-mono text-[12px] font-bold"><span dir="ltr">{formatWhatsapp(order.whatsapp)}</span></dd>
             </div>
           </dl>
         </header>
@@ -130,18 +130,18 @@ export function OrderTicket({ order }: { order: CourseOrder }) {
               </div>
 
               <div className="ticket-payment mt-3 px-3.5 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold" style={{ color: "var(--muted)" }}>{o.instapayHandle}</span>
-                  <span className="text-[10px]" style={{ color: "var(--muted)" }}>{INSTAPAY.holder}</span>
+                <div>
+                  <span className="block text-[10px] font-bold" style={{ color: "var(--muted)" }}>{o.instapayHandle}</span>
+                  <span className="mt-0.5 block text-[10px]" style={{ color: "var(--muted)" }}>{INSTAPAY.holder}</span>
                 </div>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <code className="flex-none whitespace-nowrap text-[11px] font-bold leading-5" dir="ltr" style={{ fontFamily: "var(--font-mono)" }}>
+                <div className="mt-1.5">
+                  <code className="block break-all text-[11px] font-bold leading-5" dir="ltr" style={{ fontFamily: "var(--font-mono)" }}>
                     {INSTAPAY.handle}
                   </code>
                   <button
                     type="button"
                     onClick={() => void copyHandle()}
-                    className="inline-flex min-h-8 flex-none items-center gap-1 border px-2 text-[10px] font-bold"
+                    className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 border px-2 text-[10px] font-bold"
                     style={{ borderColor: "var(--kt-line)", color: "var(--kt-deep)" }}
                   >
                     {copied ? <IconCheck size={13} stroke={2} aria-hidden /> : <IconCopy size={13} stroke={2} aria-hidden />}

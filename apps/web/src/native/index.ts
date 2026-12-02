@@ -44,6 +44,44 @@ export function hasNativeUserAgent(): boolean {
 }
 
 /**
+ * Open a page outside the app. The native shell only loads the app's own
+ * origin, so a plain target="_blank" is dead there; hand the URL to the
+ * shell instead. In a browser this keeps the normal new-tab behaviour.
+ */
+export function openExternal(url: string): void {
+  if (isNativeApp()) {
+    bridgeSend({ v: 1, type: "openExternal", url });
+    return;
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+/**
+ * Route every external link in the page through the shell. The shell blocks
+ * navigation away from the app origin, so without this InstaPay and WhatsApp
+ * links do nothing on a phone. One listener covers every page.
+ */
+export function installExternalLinks(): void {
+  if (typeof document === "undefined" || !isNativeApp()) return;
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (event.defaultPrevented) return;
+      const node = event.target;
+      if (!(node instanceof Element)) return;
+      const anchor = node.closest('a[target="_blank"]');
+      const href = anchor?.getAttribute("href") ?? "";
+      if (!/^https?:\/\//i.test(href)) return;
+      // Internal new-tab links stay in the app; only outside pages go out.
+      if (new URL(href).origin === window.location.origin) return;
+      event.preventDefault();
+      openExternal(href);
+    },
+    true,
+  );
+}
+
+/**
  * Installed native app version, as injected by the shell into the page.
  * Empty string when the shell did not inject one (older builds).
  */
