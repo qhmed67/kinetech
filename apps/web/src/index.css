@@ -288,3 +288,44 @@ video::-webkit-media-controls-fullscreen-button { display: none !important; }
   transform: none;
   transform-origin: center center;
 }
+
+/* Booking ticket: the one paper surface in the academy flow. The notches
+   punch through to the page surface so it reads as a detachable stub. */
+.order-ticket {
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--kt-deep) 12%, transparent);
+  border-radius: 22px;
+  box-shadow: 0 26px 70px -42px color-mix(in srgb, var(--kt-deep) 60%, transparent);
+  /* The header is white-on-purple; browsers drop it without this. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.order-ticket-perf {
+  position: relative;
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--kt-deep) 28%, transparent);
+}
+.order-ticket-notch {
+  position: absolute;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--ticket-notch, var(--surface));
+}
+.order-ticket-notch-start { inset-inline-start: -13px; }
+.order-ticket-notch-end { inset-inline-end: -13px; }
+
+@media print {
+  body * { visibility: hidden; }
+  .order-ticket, .order-ticket * { visibility: visible; }
+  .order-ticket {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    margin-inline: auto;
+    border-color: #d8d4dc;
+    box-shadow: none;
+  }
+  .order-ticket-notch { display: none; }
+}
