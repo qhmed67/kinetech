@@ -39,8 +39,13 @@ existing admin enrollment action does.
 
 - `supabase/migrations/20261202_course_orders.sql` — tables, RLS, transition
   function, rate-limit function.
-- `apps/web/api/orders.ts` — create and status actions.
-- `apps/web/api/telegram/webhook.ts` — staff commands, callbacks, password gate.
+- `supabase/migrations/20261203_course_orders_grants.sql` — executes the two
+  order functions as the service role only (a function is PUBLIC by default).
+- `apps/web/api/orders.ts` — create/status actions and the Telegram webhook.
+  The webhook is the same route, selected by Telegram's
+  `X-Telegram-Bot-Api-Secret-Token` header. This keeps the deployment at the
+  Hobby plan's 12-function limit; `api/_config.ts` is a test-only module and
+  is not a route.
 - `apps/web/src/lib/orders.ts` — shared presentation and WhatsApp messages.
 - `apps/web/src/lib/db/ordersDb.ts` — client reads and API calls.
 - `apps/web/src/pages/Checkout.tsx`, `Orders.tsx`, `OrderTicketPage.tsx` —
@@ -62,14 +67,14 @@ value passed to Telegram's `setWebhook` `secret_token`.
 
 ## Telegram setup
 
-1. Apply the migration in the Supabase SQL editor.
+1. Apply both migrations in the Supabase SQL editor.
 2. Add the environment variables in Vercel and redeploy.
 3. Register the webhook (keep the token out of shell history):
 
 ```bash
 curl -sS -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
   -H 'Content-Type: application/json' \
-  -d "{\"url\":\"$PUBLIC_SITE_URL/api/telegram/webhook\",\"secret_token\":\"$TELEGRAM_WEBHOOK_SECRET\"}"
+  -d "{\"url\":\"$PUBLIC_SITE_URL/api/orders\",\"secret_token\":\"$TELEGRAM_WEBHOOK_SECRET\"}"
 ```
 
 4. Send the bot a private message with the staff password, then `/orders`.
