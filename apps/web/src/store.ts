@@ -47,6 +47,8 @@ export type StoreCourse = {
   seatsN: number;
   /** null = "contact for pricing" */
   price: LText | null;
+  /** Server-owned cents; optional for old local caches. */
+  priceCents?: number | null;
   photoCard: string;
   photoDetail: string;
   instructor: { name: LText; spec: LText; bio: LText };
@@ -401,6 +403,7 @@ export type CourseView = {
   seats: string;
   seatsN: number;
   price: string | null;
+  priceCents: number | null;
   photoCard: string;
   photoDetail: string;
   instructor: { name: string; spec: string; bio: string };
@@ -473,6 +476,7 @@ export function viewCourse(c: StoreCourse, lang: Lang): CourseView {
     seats: pick(c.seats),
     seatsN: c.seatsN,
     price: c.price ? pick(c.price) || null : null,
+    priceCents: c.priceCents ?? null,
     photoCard: c.photoCard,
     photoDetail: c.photoDetail,
     instructor: {

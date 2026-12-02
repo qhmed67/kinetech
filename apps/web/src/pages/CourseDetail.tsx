@@ -140,13 +140,23 @@ export function CourseDetail({ slug }: { slug: string }) {
                   {d.seats}: {course.seats}
                 </p>
               </div>
-              <a
-                href={WA}
-                className="btn btn-primary w-full sm:w-auto"
-                style={{ padding: "14px 40px", fontSize: 16 }}
-              >
-                {d.enroll}
-              </a>
+              {course.priceCents && course.priceCents > 0 ? (
+                <a
+                  href={`#/checkout/${course.slug}`}
+                  className="btn btn-primary w-full sm:w-auto"
+                  style={{ padding: "14px 40px", fontSize: 16 }}
+                >
+                  {t.orders.checkoutTitle}
+                </a>
+              ) : (
+                <a
+                  href={WA}
+                  className="btn btn-primary w-full sm:w-auto"
+                  style={{ padding: "14px 40px", fontSize: 16 }}
+                >
+                  {d.enroll}
+                </a>
+              )}
             </div>
           </div>
         </div>

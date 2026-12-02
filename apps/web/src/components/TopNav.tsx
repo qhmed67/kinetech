@@ -185,6 +185,14 @@ export function TopNav({
                     {t.nav.myDashboard}
                   </a>
                   <a
+                    href="#/orders"
+                    role="menuitem"
+                    onClick={() => setMenu(false)}
+                    className="block px-4 py-3 text-sm font-bold hover:bg-neutral-50"
+                  >
+                    {t.orders.title}
+                  </a>
+                  <a
                     href="#/dashboard/courses"
                     role="menuitem"
                     onClick={() => setMenu(false)}
@@ -309,6 +317,9 @@ export function TopNav({
                 <>
                   <a href="#/dashboard" onClick={() => setDrawer(false)} className="rounded-xl px-4 py-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
                     {t.nav.myDashboard}
+                  </a>
+                  <a href="#/orders" onClick={() => setDrawer(false)} className="rounded-xl px-4 py-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
+                    {t.orders.title}
                   </a>
                   <button
                     type="button"

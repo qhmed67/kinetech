@@ -6,6 +6,9 @@ export type Route =
   | { name: "home"; anchor?: string }
   | { name: "courses" }
   | { name: "course"; slug: string }
+  | { name: "checkout"; slug: string }
+  | { name: "orders" }
+  | { name: "order"; code: string }
   | { name: "watch"; slug: string; video: number }
   | { name: "baccalaureate" }
   | { name: "dashboard"; tab?: string }
@@ -39,6 +42,17 @@ export function parseHash(hash: string): Route {
       slug: wm[1],
       video: Math.max(0, parseInt(wm[2] ?? "0", 10) || 0),
     };
+  }
+  const ck = h.match(/^checkout\/([a-z0-9-]+)$/);
+  if (ck) {
+    if (!courseExists(ck[1])) return { name: "notfound" };
+    return { name: "checkout", slug: ck[1] };
+  }
+  if (h === "orders") return { name: "orders" };
+  const om = h.match(/^orders\/([A-Za-z0-9-]+)$/);
+  if (om) {
+    if (!/^KT-[A-Z0-9]{6}$/i.test(om[1])) return { name: "notfound" };
+    return { name: "order", code: om[1].toUpperCase() };
   }
   const cm = h.match(/^courses?\/([a-z0-9-]+)$/);
   if (cm) {

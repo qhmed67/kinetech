@@ -9,6 +9,9 @@ import { Contact } from "./components/Contact";
 import { Footer } from "./components/Footer";
 import { Courses } from "./pages/Courses";
 import { CourseDetail } from "./pages/CourseDetail";
+import { Checkout } from "./pages/Checkout";
+import { Orders } from "./pages/Orders";
+import { OrderTicketPage } from "./pages/OrderTicketPage";
 import { Watch } from "./pages/Watch";
 import { Dashboard } from "./pages/Dashboard";
 import { Baccalaureate } from "./pages/Baccalaureate";
@@ -224,6 +227,13 @@ export default function App() {
         {route.name === "home" && <Landing />}
         {route.name === "courses" && <Courses />}
         {route.name === "course" && <CourseDetail slug={route.slug} />}
+        {route.name === "checkout" && (
+          <Checkout key={route.slug} slug={route.slug} user={user} ready={authReady} />
+        )}
+        {route.name === "orders" && <Orders user={user} ready={authReady} />}
+        {route.name === "order" && (
+          <OrderTicketPage code={route.code} user={user} ready={authReady} />
+        )}
         {route.name === "watch" && (
           <Watch slug={route.slug} video={route.video} user={user} ready={authReady} />
         )}

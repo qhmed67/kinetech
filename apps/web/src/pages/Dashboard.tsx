@@ -713,6 +713,29 @@ export function Dashboard({
                     ))}
                   </div>
                 </section>
+                <a
+                  href="#/orders"
+                  className="flex items-center justify-between gap-4 rounded-[24px] border bg-white p-5 sm:p-6"
+                  style={{ borderColor: "var(--kt-line)" }}
+                >
+                  <div className="min-w-0">
+                    <h3 className="text-[17px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
+                      {t.orders.title}
+                    </h3>
+                    <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
+                      {t.orders.orderListSub}
+                    </p>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="grid h-10 w-10 flex-none place-items-center rounded-full"
+                    style={{ background: "var(--surface)", color: "var(--accent)" }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 rtl:rotate-180">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </span>
+                </a>
                 <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-[24px] border bg-white p-5 sm:p-6" style={{ borderColor: "var(--kt-line)" }}>
                   <h3 className="text-[17px] font-bold" style={{ fontFamily: "var(--font-display)" }}>{d.sessionsT}</h3>
