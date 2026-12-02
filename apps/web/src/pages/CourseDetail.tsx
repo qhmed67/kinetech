@@ -136,9 +136,6 @@ export function CourseDetail({ slug }: { slug: string }) {
                 >
                   {price}
                 </p>
-                <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-                  {d.seats}: {course.seats}
-                </p>
               </div>
               {course.priceCents && course.priceCents > 0 ? (
                 <a

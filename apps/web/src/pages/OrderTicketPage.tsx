@@ -26,11 +26,6 @@ export function OrderTicketPage({
   const { t } = useLang();
   const o = t.orders;
   const [order, setOrder] = useState<CourseOrder | null | undefined>(undefined);
-  const canPay =
-    order != null &&
-    order.status !== "cancelled" &&
-    order.status !== "new" &&
-    order.status !== "contacted";
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -124,15 +119,10 @@ export function OrderTicketPage({
         </div>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-          {canPay && order ? (
+          {order.status !== "cancelled" ? (
             <a className="btn btn-primary" href={instaPayWhatsappUrl(order, t)} target="_blank" rel="noreferrer">
               <IconBrandWhatsapp size={18} stroke={1.8} aria-hidden="true" />
               {o.payWa}
-            </a>
-          ) : order?.status !== "cancelled" ? (
-            <a className="btn btn-primary" href={supportWhatsappUrl("")} target="_blank" rel="noreferrer">
-              <IconBrandWhatsapp size={18} stroke={1.8} aria-hidden="true" />
-              {o.help}
             </a>
           ) : null}
           <button type="button" className="btn btn-secondary" onClick={() => void copy()}>

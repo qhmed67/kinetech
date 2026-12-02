@@ -392,7 +392,6 @@ export function Checkout({
               <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t pt-4 text-[11px]" style={{ borderColor: "var(--kt-line)" }}>
                 <div><dt style={{ color: "var(--muted)" }}>{t.detail.duration}</dt><dd className="mt-0.5 font-bold">{course.duration}</dd></div>
                 <div><dt style={{ color: "var(--muted)" }}>{t.detail.scheduleL}</dt><dd className="mt-0.5 font-bold">{course.schedule}</dd></div>
-                <div><dt style={{ color: "var(--muted)" }}>{t.detail.seats}</dt><dd className="mt-0.5 font-bold">{course.seats}</dd></div>
                 <div><dt style={{ color: "var(--muted)" }}>{t.detail.lessons}</dt><dd className="mt-0.5 font-bold">{course.lessons}</dd></div>
               </dl>
 

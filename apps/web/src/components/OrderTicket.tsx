@@ -20,7 +20,7 @@ export function OrderTicket({ order }: { order: CourseOrder }) {
   const { lang, t } = useLang();
   const o = t.orders;
   const [copied, setCopied] = useState(false);
-  const canPay = order.status !== "cancelled" && order.status !== "new" && order.status !== "contacted";
+  const canPay = order.status !== "cancelled";
 
   async function copyHandle() {
     try {
@@ -111,7 +111,7 @@ export function OrderTicket({ order }: { order: CourseOrder }) {
             </span>
           </div>
           <p className="mt-3 text-[11px] leading-5" style={{ color: "var(--muted)" }}>
-            {order.status === "new" || order.status === "contacted" ? o.awaitConfirm : o.pendingNote}
+            {o.pendingNote}
           </p>
         </section>
 
@@ -160,8 +160,11 @@ export function OrderTicket({ order }: { order: CourseOrder }) {
                   <IconArrowUpRight size={15} stroke={2} aria-hidden />
                 </a>
 
-                <p className="mt-2.5 text-[10.5px] leading-5" style={{ color: "var(--muted)" }}>
+                <p className="mt-2.5 text-[11px] leading-[1.7]" style={{ color: "var(--muted)" }}>
                   {o.instapayScreenshot}
+                </p>
+                <p className="mt-1.5 text-[10.5px] leading-5" style={{ color: "var(--muted)" }}>
+                  {o.payIfNoContact}
                 </p>
                 <a
                   href={instaPayWhatsappUrl(order, t)}
