@@ -94,10 +94,16 @@ export async function listMyOrdersDb(): Promise<CourseOrder[]> {
 export async function getOrderDb(code: string): Promise<CourseOrder | null> {
   const client = supabase();
   if (!client) return null;
+  const { data: session } = await client.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId) return null;
+  // Ticket URLs are owner-only. Admins read every order through the dashboard,
+  // never through a student route, even though RLS allows them to.
   const { data, error } = await client
     .from("orders")
     .select(ORDER_COLUMNS)
     .eq("code", code.trim().toUpperCase())
+    .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
   return (data as CourseOrder | null) ?? null;
