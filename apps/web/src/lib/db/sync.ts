@@ -206,6 +206,7 @@ export async function hydrateStoreFromDb(opts: { force?: boolean } = {}): Promis
       price: c.price_cents == null
         ? null
         : { en: priceText(c.price_cents, "en") ?? "", ar: priceText(c.price_cents, "ar") ?? "" },
+      priceCents: c.price_cents,
       photoCard: c.photo_card_url ?? "",
       // Detail falls back to card: older rows predate the detail-image field.
       photoDetail: c.photo_detail_url ?? c.photo_card_url ?? "",

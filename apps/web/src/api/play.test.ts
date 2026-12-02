@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PLAY } from "../../api/config.ts";
+import { PLAY } from "../../api/_config.ts";
 import handler, { type ApiRequest, type ApiResponse } from "../../api/play.ts";
 
 vi.mock("@supabase/supabase-js", () => ({

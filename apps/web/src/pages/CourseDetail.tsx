@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { getCourse, useContent } from "../store";
 import { SafeImg } from "../components/SafeImg";
 import { useLang } from "../components/lang";
-const WA = "https://wa.me/201042031062";
 
 function FactIcon({ path }: { path: string }) {
   return (
@@ -136,16 +135,13 @@ export function CourseDetail({ slug }: { slug: string }) {
                 >
                   {price}
                 </p>
-                <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-                  {d.seats}: {course.seats}
-                </p>
               </div>
               <a
-                href={WA}
+                href={`#/checkout/${course.slug}`}
                 className="btn btn-primary w-full sm:w-auto"
                 style={{ padding: "14px 40px", fontSize: 16 }}
               >
-                {d.enroll}
+                {t.orders.checkoutTitle}
               </a>
             </div>
           </div>
@@ -313,12 +309,12 @@ export function CourseDetail({ slug }: { slug: string }) {
             </span>
           </p>
           <a
-            href={WA}
+            href={`#/checkout/${course.slug}`}
             tabIndex={past ? 0 : -1}
             className="btn btn-primary flex-none"
             style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
           >
-            {d.enroll}
+            {t.orders.checkoutTitle}
           </a>
         </div>
       </div>

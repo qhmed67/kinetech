@@ -5,8 +5,6 @@ import { listCourses, useContent } from "../store";
 import { useLang } from "./lang";
 import { AnimImg } from "./SafeImg";
 
-const WA = "https://wa.me/201042031062";
-
 export function Academy() {
   const { lang, t } = useLang();
   const a = t.academy;
@@ -203,11 +201,11 @@ export function Academy() {
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-4">
                     <a
-                      href={WA}
+                      href={`#/checkout/${c.slug}`}
                       className="btn btn-primary self-start"
                       draggable={false}
                     >
-                      {c.cta}
+                      {t.orders.checkoutTitle}
                     </a>
                     <a
                       href={`#/courses/${c.slug}`}
@@ -309,8 +307,8 @@ export function Academy() {
                 >
                   {courses[active]?.quote ?? ""}
                 </p>
-                <a href={WA} className="btn btn-primary mt-5 w-full">
-                  {courses[active]?.cta ?? ""}
+                <a href={`#/checkout/${courses[active]?.slug ?? ""}`} className="btn btn-primary mt-5 w-full">
+                  {t.orders.checkoutTitle}
                 </a>
                 <a
                   href={`#/courses/${courses[active]?.slug ?? ""}`}

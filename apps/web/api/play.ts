@@ -7,7 +7,7 @@
 // function bundler has repeatedly choked on cross-file specifiers (notably
 // explicit `.ts` extensions), surfacing as a 100% function error rate with
 // empty non-JSON responses. The ONLY import is the @supabase/supabase-js
-// runtime dependency. Thresholds mirror api/config.ts — change both.
+// runtime dependency. Thresholds mirror api/_config.ts — change both.
 //
 // Trust model: the JWT proves WHO (verified via getUser). request_play()
 // (SECURITY DEFINER, called with the caller's JWT) gates + counts. The
@@ -17,7 +17,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "@supabase/supabase-js";
 
-// Mirrors api/config.ts PLAY — keep in sync (single-file constraint above).
+// Mirrors api/_config.ts PLAY — keep in sync (single-file constraint above).
 const R1_MAX = 5;
 const R1_SECS = 30;
 const R2_WARN = 120;
@@ -47,7 +47,7 @@ type PlayErrorCode =
   | "TOO_MANY_SESSIONS"
   | "TOO_MANY_DEVICES";
 
-// Mirrors api/config.ts PLAY_ERRORS — keep in sync.
+// Mirrors api/_config.ts PLAY_ERRORS — keep in sync.
 const PLAY_ERRORS: Record<PlayErrorCode, { status: number; ar: string; en: string }> = {
   INVALID_TOKEN: { status: 401, ar: "انتهت الجلسة — سجّل الدخول مرة أخرى.", en: "Session invalid — please sign in again." },
   SESSION_MISMATCH: { status: 401, ar: "تم تسجيل الدخول من جهاز آخر. تم تسجيل خروج هذا الجهاز.", en: "Signed in on another device. This device has been signed out." },

@@ -31,7 +31,7 @@ function blank(): StoreCourse {
     lessons: { ...lt },
     schedule: { ...lt },
     level: { en: "Beginner", ar: "مبتدئ" },
-    seats: { en: "Limited", ar: "محدودة" },
+    seats: { en: "Available", ar: "متاحة" },
     seatsN: 6,
     price: null,
     photoCard: "",
