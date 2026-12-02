@@ -1,9 +1,11 @@
 // POST /api/orders — course booking requests and admin status changes.
 // Self-contained on purpose: no relative/workspace imports (Vercel bundler).
 // The browser never supplies price, status, or enrollment; the server owns them.
+
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+
 type OrderStatus = "new" | "contacted" | "confirmed" | "paid" | "completed" | "cancelled";
 type ApiRequest = {
   method?: string;
@@ -15,10 +17,12 @@ type ApiResponse = {
   json: (body: unknown) => unknown;
   setHeader?: (name: string, value: string) => void;
 };
+
 const ROUTE = "/api/orders";
 const REQ = new AsyncLocalStorage<string>();
 const ORDER_COLUMNS =
   "id,code,user_id,course_id,course_slug,course_title,customer_name,whatsapp,email,note,price_cents,status,created_at,updated_at";
+const STATUSES: OrderStatus[] = ["new", "contacted", "confirmed", "paid", "completed", "cancelled"];
 const NEXT: Record<OrderStatus, OrderStatus[]> = {
   new: ["contacted", "confirmed", "paid", "cancelled"],
   contacted: ["confirmed", "paid", "cancelled"],
@@ -44,8 +48,10 @@ const BUTTON: Record<OrderStatus, string> = {
   cancelled: "إلغاء",
 };
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 type Level = "info" | "warn" | "error";
 const MIN_LEVEL: Record<Level, number> = { info: 20, warn: 30, error: 40 };
+
 function env(name: string): string {
   try {
     const g = globalThis as unknown as { process?: { env?: Record<string, string | undefined> } };
@@ -55,6 +61,7 @@ function env(name: string): string {
     return "";
   }
 }
+
 function emit(level: Level, event: string, msg: string, ctx: Record<string, unknown> = {}, error?: { code: string; type: string; message: string }): void {
   try {
     const min = env("LOG_LEVEL") as Level;
@@ -78,6 +85,7 @@ function emit(level: Level, event: string, msg: string, ctx: Record<string, unkn
     /* logging never breaks a response */
   }
 }
+
 function requestId(headers: ApiRequest["headers"]): string {
   const pick = (name: string): string | string[] | undefined => {
     for (const [key, value] of Object.entries(headers)) {
@@ -91,6 +99,7 @@ function requestId(headers: ApiRequest["headers"]): string {
     ? value
     : "req_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }
+
 async function withLogging(req: ApiRequest, res: ApiResponse, fn: (s: ApiResponse) => Promise<unknown>): Promise<unknown> {
   const id = requestId(req.headers);
   const started = Date.now();
@@ -139,6 +148,7 @@ async function withLogging(req: ApiRequest, res: ApiResponse, fn: (s: ApiRespons
     }
   });
 }
+
 type Env = { url: string; anonKey: string; serviceKey: string };
 function readEnv(): Env | null {
   const url = env("SUPABASE_URL");
@@ -146,6 +156,7 @@ function readEnv(): Env | null {
   const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
   return url && anonKey && serviceKey ? { url, anonKey, serviceKey } : null;
 }
+
 function fail(res: ApiResponse, status: number, code: string, reason: string, ar: string, en: string): unknown {
   emit("warn", "api.request.rejected", en, { route: ROUTE, code, reason }, { code, type: "ApiError", message: en });
   return res.status(status).json({ ok: false, code, reason, ar, en, correlation_id: REQ.getStore() ?? null });
@@ -226,6 +237,8 @@ type OrderRow = {
   status: OrderStatus;
   created_at: string;
   updated_at: string;
+  telegram_chat_id?: string | null;
+  telegram_message_id?: string | null;
 };
 
 function priceLabel(cents: number): string {
@@ -295,10 +308,26 @@ async function sendOrderCard(order: OrderRow): Promise<TgSend> {
   return { ok: true, messageId: result.result?.message_id ? String(result.result.message_id) : null };
 }
 
+async function editOrderCard(order: OrderRow): Promise<boolean> {
+  if (!order.telegram_chat_id || !order.telegram_message_id) return false;
+  const result = await telegram("editMessageText", {
+    chat_id: order.telegram_chat_id,
+    message_id: Number(order.telegram_message_id),
+    text: cardText(order, "update"),
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+    reply_markup: { inline_keyboard: keyboard(order) },
+  });
+  return result?.ok === true;
+}
+
 const BAD_BODY = { ar: "البيانات المرسلة غير صالحة.", en: "Invalid request." };
 const BAD_COURSE = { ar: "الكورس غير متاح للحجز أونلاين.", en: "This course is not available for online booking." };
 const ALREADY_ENROLLED = { ar: "أنت مسجل بالفعل في الكورس.", en: "You are already enrolled in this course." };
 const RATE_LIMITED = { ar: "محاولات كثيرة. جرّب بعد شوية.", en: "Too many attempts. Try again later." };
+const NOT_FOUND = { ar: "الطلب غير موجود.", en: "Order not found." };
+const BAD_TRANSITION = { ar: "الحالة الحالية لا تسمح بالتغيير ده.", en: "This status change is not allowed." };
+const NOT_ADMIN = { ar: "مش مسموح.", en: "Not allowed." };
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<unknown> {
   return withLogging(req, res, async (s) => {
@@ -330,6 +359,62 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (!profile) return fail(s, 403, "AUTH_002", "profile_missing", "الحساب غير موجود.", "Account not found.");
     const profileRow = profile as { role?: string; banned?: boolean; email?: string };
     if (profileRow.banned) return fail(s, 403, "AUTH_002", "banned", "الحساب موقوف. كلّم الدعم.", "Account suspended. Contact support.");
+
+    const action = body.action === "status" ? "status" : "create";
+
+    if (action === "status") {
+      if (profileRow.role !== "admin") return fail(s, 403, "AUTH_002", "not_admin", NOT_ADMIN.ar, NOT_ADMIN.en);
+      const code = str(body.code, 16).toUpperCase();
+      const status = str(body.status, 20) as OrderStatus;
+      const note = str(body.note, 500);
+      if (!/^KT-[A-Z0-9]{6}$/.test(code) || !STATUSES.includes(status)) {
+        return fail(s, 400, "VAL_001", "invalid_status", BAD_BODY.ar, BAD_BODY.en);
+      }
+      const { data: before, error: beforeError } = await service
+        .from("orders")
+        .select(ORDER_COLUMNS + ",telegram_chat_id,telegram_message_id")
+        .eq("code", code)
+        .maybeSingle();
+      if (beforeError) return fail(s, 500, "DB_001", "order_read", "تعذر قراءة الطلب.", "Could not read the order.");
+      if (!before) return fail(s, 404, "VAL_001", "not_found", NOT_FOUND.ar, NOT_FOUND.en);
+
+      const { data: rpc, error: rpcError } = await service.rpc("apply_order_transition", {
+        p_code: code,
+        p_to: status,
+        p_actor: "admin",
+        p_note: note || null,
+        p_actor_id: user.id,
+      });
+      if (rpcError) return fail(s, 500, "DB_001", "transition", "تعذر تحديث الطلب.", "Could not update the order.");
+      const result = rpc as { ok?: boolean; error?: string; applied?: boolean; previous?: OrderStatus };
+      if (!result?.ok) {
+        if (result?.error === "invalid_transition") return fail(s, 409, "VAL_001", "invalid_transition", BAD_TRANSITION.ar, BAD_TRANSITION.en);
+        return fail(s, 404, "VAL_001", "not_found", NOT_FOUND.ar, NOT_FOUND.en);
+      }
+
+      const { data: after, error: afterError } = await service
+        .from("orders")
+        .select(ORDER_COLUMNS + ",telegram_chat_id,telegram_message_id")
+        .eq("code", code)
+        .single();
+      if (afterError || !after) return fail(s, 500, "DB_001", "order_read", "تعذر قراءة الطلب.", "Could not read the order.");
+      const order = after as unknown as OrderRow;
+      let edited = false;
+      if (result.applied === true && order.telegram_message_id) {
+        edited = await editOrderCard(order);
+        const update = await service.from("orders").update({ telegram_error: edited ? null : "edit_failed" }).eq("id", order.id);
+        if (update.error) emit("warn", "order.telegram_update_failed", "could not persist telegram state", { order_id: order.id });
+      }
+      emit("info", "order.status_changed", "order status changed", { order_id: order.id, status: order.status, applied: result.applied === true, telegram: edited });
+      return s.status(200).json({
+        ok: true,
+        order,
+        status: order.status,
+        previous: result.previous ?? order.status,
+        applied: result.applied === true,
+        telegram: edited,
+      });
+    }
 
     const courseSlug = str(body.course_slug, 80);
     const customerName = str(body.customer_name, 80);
