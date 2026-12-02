@@ -1,10 +1,7 @@
 import {
-  IconBolt,
-  IconBook2,
   IconChartBar,
   IconCheck,
   IconClock,
-  IconCode,
   IconSearch,
 } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -135,9 +132,7 @@ export function Courses() {
             {list.map(({ course, i }) => {
               const isBac = course.bac;
               const isTech = course.cat === "tech";
-              const tone = isTech ? "prog" : "teal";
               const label = isTech ? c.catProg : isBac ? c.catBac : c.catOther;
-              const Glyph = isTech ? IconCode : isBac ? IconBolt : IconBook2;
 
               return (
                 <motion.article
@@ -145,13 +140,18 @@ export function Courses() {
                   layoutId={`cat-card-${i}-${uid}`}
                   onClick={(e) => openCard(e, i)}
                   className="catpage-card"
-                  data-tone={tone}
                 >
                   <div className="catpage-thumb">
+                    <AnimImg
+                      layoutId={`cat-img-${i}-${uid}`}
+                      src={course.photoCard}
+                      alt=""
+                      loading={i < 3 ? "eager" : "lazy"}
+                      decoding="async"
+                      draggable={false}
+                      className="catpage-photo"
+                    />
                     <span className="catpage-cat">{label}</span>
-                    <span className="catpage-thumb-icon" aria-hidden="true">
-                      <Glyph size={30} stroke={1.7} />
-                    </span>
                   </div>
                   <div className="catpage-card-body">
                     <motion.p

@@ -402,19 +402,16 @@ html[dir="rtl"] .catpage-hero h1{letter-spacing:0}
 .catpage-bar b{font-family:var(--font-display);font-size:1.05rem;font-weight:700;color:var(--fg)}
 .catpage-empty{margin:32px 0;color:var(--muted);text-align:center}
 .catpage-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:20px;align-items:stretch}
-.catpage-card{--tone:var(--accent);--tone-ink:var(--accent);display:flex;flex-direction:column;padding:10px 10px 16px;border:1px solid color-mix(in oklch, var(--kt-deep) 7%, transparent);border-radius:28px;background:var(--bg);box-shadow:var(--cat-shadow-1);cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
-.catpage-card[data-tone="teal"]{--tone:var(--kt-teal);--tone-ink:color-mix(in oklch, var(--kt-teal) 35%, var(--kt-deep))}
+.catpage-card{display:flex;flex-direction:column;padding:10px 10px 16px;border:1px solid color-mix(in oklch, var(--kt-deep) 7%, transparent);border-radius:28px;background:var(--bg);box-shadow:var(--cat-shadow-1);cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
 .catpage-card:focus-within{border-color:color-mix(in oklch, var(--accent) 45%, transparent);box-shadow:var(--cat-shadow-2)}
 @media(hover:hover){
   .catpage-card:hover{transform:translateY(-3px);border-color:color-mix(in oklch, var(--accent) 24%, transparent);box-shadow:var(--cat-shadow-2)}
 }
-.catpage-thumb{position:relative;display:grid;place-items:center;aspect-ratio:16 / 10;overflow:hidden;border-radius:20px;background:color-mix(in oklch, var(--tone) 15%, var(--bg));color:var(--tone-ink)}
-.catpage-thumb::before,.catpage-thumb::after{content:"";position:absolute;pointer-events:none}
-.catpage-thumb::before{width:150px;height:150px;inset-inline-end:-42px;top:-54px;border-radius:50%;background:color-mix(in oklch, var(--tone) 22%, transparent)}
-.catpage-thumb::after{width:92px;height:92px;inset-inline-start:-34px;bottom:-40px;border-radius:22px;background:color-mix(in oklch, var(--tone) 12%, transparent);transform:rotate(22deg)}
-.catpage-cat{position:absolute;inset-inline-start:14px;top:14px;z-index:2;padding:6px 12px;border-radius:var(--radius-badge);background:color-mix(in oklch, var(--kt-teal) 17%, var(--bg));color:var(--kt-deep);font-family:var(--font-display);font-size:11px;font-weight:700;line-height:1.5;letter-spacing:.02em}
+.catpage-thumb{position:relative;aspect-ratio:16 / 10;overflow:hidden;border-radius:20px;background:var(--surface)}
+.catpage-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;transition:transform .4s ease}
+@media(hover:hover){.catpage-card:hover .catpage-photo{transform:scale(1.035)}}
+.catpage-cat{position:absolute;inset-inline-start:14px;top:14px;z-index:2;padding:6px 12px;border-radius:var(--radius-badge);background:color-mix(in oklch, var(--kt-teal) 17%, var(--bg));color:var(--kt-deep);font-family:var(--font-display);font-size:11px;font-weight:700;line-height:1.5;letter-spacing:.02em;box-shadow:0 1px 3px color-mix(in oklch, var(--kt-deep) 14%, transparent)}
 html[dir="rtl"] .catpage-cat{letter-spacing:0}
-.catpage-thumb-icon{position:relative;z-index:1;display:grid;place-items:center;width:68px;height:68px;border:1px solid color-mix(in oklch, var(--bg) 62%, transparent);border-radius:50%;background:color-mix(in oklch, var(--bg) 58%, transparent);color:var(--tone-ink)}
 .catpage-card-body{display:flex;flex:1;flex-direction:column;gap:6px;padding:16px 8px 0}
 .catpage-who{margin:0;color:var(--accent);font-family:var(--font-display);font-size:11px;font-weight:700;line-height:1.55;letter-spacing:.07em;text-transform:uppercase}
 html[dir="rtl"] .catpage-who{letter-spacing:0;text-transform:none}
@@ -450,6 +447,6 @@ html[dir="rtl"] .catpage-suggest h2{letter-spacing:0}
   .catpage-suggest-cta{width:100%}
 }
 @media(prefers-reduced-motion:reduce){
-  .catpage-search,.catpage-chip,.catpage-card{transition:none}
-  .catpage-card:hover{transform:none}
+  .catpage-search,.catpage-chip,.catpage-card,.catpage-photo{transition:none}
+  .catpage-card:hover,.catpage-card:hover .catpage-photo{transform:none}
 }
