@@ -3,7 +3,7 @@
 // The browser never supplies price, status, or enrollment; the server owns them.
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 type OrderStatus = "new" | "contacted" | "confirmed" | "paid" | "completed" | "cancelled";
@@ -751,9 +751,20 @@ async function webhookHandler(req: ApiRequest, res: ApiResponse): Promise<unknow
     if (req.method !== "POST") return webhookError(s, 405, "VAL_001", "طريقة غير مسموحة.", "Method not allowed.");
 
     const webhookSecret = env("TELEGRAM_WEBHOOK_SECRET");
+    // A webhook secret can also be derived from the bot token. Vercel stores
+    // the token as sensitive (unreadable) and the secret is not always set;
+    // deriving one keeps setWebhook possible without ever exposing the token.
+    const botToken = env("TELEGRAM_BOT_TOKEN");
+    const derivedSecret = botToken
+      ? createHash("sha256").update(`telegram-webhook:${botToken}`).digest("hex")
+      : "";
     const suppliedSecret = headerFirst(req.headers, "x-telegram-bot-api-secret-token");
-    if (!webhookSecret) return webhookError(s, 500, "SYS_002", "إعدادات البوت ناقصة.", "Bot configuration is missing.");
-    if (!sameSecret(webhookSecret, suppliedSecret)) return webhookError(s, 401, "AUTH_001", "مش مسموح.", "Not allowed.");
+    if (!webhookSecret && !derivedSecret) {
+      return webhookError(s, 500, "SYS_002", "إعدادات البوت ناقصة.", "Bot configuration is missing.");
+    }
+    if (!sameSecret(webhookSecret, suppliedSecret) && !sameSecret(derivedSecret, suppliedSecret)) {
+      return webhookError(s, 401, "AUTH_001", "مش مسموح.", "Not allowed.");
+    }
 
     const url = env("SUPABASE_URL");
     const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
