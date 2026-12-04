@@ -237,6 +237,13 @@ export function Checkout({
             {apiError && (
               <div role="alert" className="mb-5 border-s-2 px-4 py-3 text-[13px] font-semibold" style={{ borderColor: "#B3261E", background: "#FBEAE8", color: "#7A1A12" }}>
                 <p>{lang === "ar" ? apiError.ar : apiError.en}</p>
+                {/* The server refused because a booking already exists. The
+                    way out is the existing ticket, not another press. */}
+                {apiError.reason === "already_requested" || apiError.reason === "already_enrolled" ? (
+                  <a className="mt-2 inline-block underline decoration-dashed underline-offset-4" href="#/orders">
+                    {o.myOrders}
+                  </a>
+                ) : null}
               </div>
             )}
 

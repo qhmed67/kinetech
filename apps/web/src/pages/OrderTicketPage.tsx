@@ -3,11 +3,12 @@ import {
   IconBrandWhatsapp,
   IconCopy,
   IconPrinter,
+  IconX,
 } from "@tabler/icons-react";
 import { useLang } from "../components/lang";
 import { OrderTicket } from "../components/OrderTicket";
 import type { KtUser } from "../auth";
-import { getOrderDb } from "../lib/db/ordersDb";
+import { cancelOrderApi, getOrderDb } from "../lib/db/ordersDb";
 import {
   instaPayWhatsappUrl,
   supportWhatsappUrl,
@@ -23,12 +24,14 @@ export function OrderTicketPage({
   user: KtUser | null;
   ready: boolean;
 }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const o = t.orders;
   const [order, setOrder] = useState<CourseOrder | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [revoking, setRevoking] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
   const signInHref = `signin.html?next=${encodeURIComponent(`/#/orders/${code}`)}`;
 
   useEffect(() => {
@@ -95,6 +98,24 @@ export function OrderTicketPage({
     );
   }
 
+  // Mirrors the server's CANCELLABLE list: once staff confirmed the seat the
+  // button would only ever bounce, so it is not offered.
+  const canRevoke = order.status === "new" || order.status === "contacted";
+  const revoke = async () => {
+    if (revoking) return;
+    setRevoking(true);
+    setRevokeError(null);
+    try {
+      const result = await cancelOrderApi(order.code, lang);
+      if (result.ok) setOrder(result.order);
+      else setRevokeError(lang === "ar" ? result.ar : result.en);
+    } catch {
+      setRevokeError(o.submitFail);
+    } finally {
+      setRevoking(false);
+    }
+  };
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(order.code);
@@ -133,7 +154,30 @@ export function OrderTicketPage({
             <IconPrinter size={17} stroke={1.8} aria-hidden="true" />
             {o.print}
           </button>
+          {canRevoke ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => void revoke()}
+              disabled={revoking}
+              style={{ color: "#A0261C", borderColor: "color-mix(in oklch, #A0261C 35%, transparent)" }}
+            >
+              <IconX size={17} stroke={1.8} aria-hidden="true" />
+              {revoking ? o.revoking : o.revoke}
+            </button>
+          ) : null}
         </div>
+
+        {canRevoke ? (
+          <p className="mt-3 text-center text-[11.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+            {o.revokeHint}
+          </p>
+        ) : null}
+        {revokeError ? (
+          <p role="alert" className="mt-3 text-center text-[12px] font-semibold" style={{ color: "#A0261C" }}>
+            {revokeError}
+          </p>
+        ) : null}
 
         <p className="mt-4 text-center text-[11.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
           {o.pendingNote}{" "}

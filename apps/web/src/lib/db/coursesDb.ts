@@ -143,3 +143,13 @@ export async function getCourseSeats(slug: string): Promise<{ taken: number; cap
   const taken = row.orders?.[0]?.count ?? 0;
   return { taken, cap: row.seats_n ?? null };
 }
+
+/** Slug of the course a booking row points at, for memberships created by an
+    older schema that only kept the course id. */
+export async function courseSlugById(id: string): Promise<string | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("courses").select("slug").eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  return (data as { slug: string }).slug;
+}
