@@ -1,23 +1,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Seek } from "@/components/ui/seek-search";
 import { initialsOf, type KtUser } from "../auth";
 import { NotificationBell } from "./NotificationBell";
 import { useLang } from "./lang";
-
-function sectionFor(query: string): string | null {
-  const q = query.trim().toLowerCase();
-  if (!q) return null;
-  if (/robot|solidworks|cswa|python|data|programm|تدريب|كورس|داتا|بايثون|برمج|سوليد|روبوت/.test(q))
-    return "academy";
-  if (/market|design|software|service|تسويق|تصميم|خدمة|برمجيات/.test(q))
-    return "services";
-  if (/review|آراء|تقييم|عميل/.test(q)) return "team";
-  if (/contact|whatsapp|تواصل|واتساب|اتصل/.test(q)) return "contact";
-  if (/pillar|ركائز|craft/.test(q)) return "pillars";
-  return null;
-}
 
 export function TopNav({
   user,
@@ -55,21 +41,6 @@ export function TopNav({
       window.removeEventListener("keydown", onKey);
     };
   }, [drawer]);
-  const onSearch = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const v = e.currentTarget.querySelector("input")?.value ?? "";
-    const id = sectionFor(v);
-    if (!id) return;
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-      return;
-    }
-    window.location.hash = "#/";
-    window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-    }, 450);
-  };
   const goSignin = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
       return;
@@ -108,23 +79,6 @@ export function TopNav({
           </span>
         </a>
         <div className="row" style={{ gap: 10 }}>
-          <form
-            onSubmit={onSearch}
-            role="search"
-            dir={lang === "ar" ? "rtl" : "ltr"}
-            className="hidden md:block"
-            aria-label={lang === "ar" ? "بحث" : "Search"}
-          >
-            <Seek
-              corner={32}
-              give={50}
-              spring={50}
-              width={320}
-              placeholder={lang === "ar" ? "ابحث" : "Search"}
-              dir={lang === "ar" ? "rtl" : "ltr"}
-              ariaLabel={lang === "ar" ? "بحث" : "Search"}
-            />
-          </form>
           <a href="#/courses" className="nav-bare hidden md:inline-flex">
             {t.nav.courses}
           </a>
@@ -285,17 +239,6 @@ export function TopNav({
                   </svg>
                 </button>
               </div>
-              <form onSubmit={(e) => { onSearch(e); setDrawer(false); }} role="search" dir={lang === "ar" ? "rtl" : "ltr"} aria-label={lang === "ar" ? "بحث" : "Search"}>
-                <Seek
-                  corner={32}
-                  give={0}
-                  spring={50}
-                  width={240}
-                  placeholder={lang === "ar" ? "ابحث" : "Search"}
-                  dir={lang === "ar" ? "rtl" : "ltr"}
-                  ariaLabel={lang === "ar" ? "بحث" : "Search"}
-                />
-              </form>
               {[
                 { href: "#/courses", label: t.nav.courses },
                 { href: "#/baccalaureate", label: t.nav.baccalaureate },

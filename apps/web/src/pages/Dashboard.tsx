@@ -628,7 +628,10 @@ export function Dashboard({
           onSignOut={onSignout}
         />
 
-        <div className="mx-auto min-w-0 w-full max-w-[1180px] flex-1 px-4 pb-16 pt-6 sm:px-6 xl:px-10 xl:pt-8">
+        {/* Centre the column in the space the rail leaves over, not across the
+            whole viewport: the page already loses 232px to the rail on the
+            start side, so full-width centring threw it ~100px off centre. */}
+        <div className="mx-auto min-w-0 w-full max-w-[1180px] flex-1 px-4 pb-16 pt-6 sm:px-6 xl:px-8 xl:pt-8">
           <header className="flex flex-wrap items-start justify-between gap-5">
             <div className="min-w-0">
               <p className="eyebrow" style={{ margin: 0 }}>

@@ -91,10 +91,10 @@ export function VideoStreamFields({
     tone === "ok" ? "var(--accent)" : tone === "warn" ? "#B3261E" : "var(--muted)";
 
   return (
-    <div className="grid gap-3 rounded-2xl border p-4" style={{ borderColor: "var(--border)" }}>
-      <p className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>{a.vidPlaybackOrder}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="text-[13px] font-bold" style={{ color: driveId ? "var(--accent)" : "var(--muted)" }}>
+    <div className="adm-bk grid min-w-0 gap-3">
+      <p style={{ margin: 0 }}>{a.vidPlaybackOrder}</p>
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <p className="text-[13px] font-bold" style={{ margin: 0, color: driveId ? "var(--accent)" : "inherit" }}>
           {driveId ? `${a.vidDriveDetected} ✓` : a.vidDriveMissing}
         </p>
         {driveId && (
@@ -102,7 +102,7 @@ export function VideoStreamFields({
             type="button"
             onClick={() => void validate()}
             disabled={state === "loading"}
-            className="btn btn-ghost text-[13px]"
+            className="adm-chip"
           >
             {state === "loading" ? a.vidValidating : a.vidValidate}
           </button>
@@ -110,25 +110,23 @@ export function VideoStreamFields({
       </div>
 
       {verdict && (
-        <p className="text-xs font-bold" role="status" style={{ color: toneColor(verdict.tone) }}>
+        <p style={{ margin: 0, color: toneColor(verdict.tone) }}>
           {[meta?.mimeType, sizeMb, verdict.text].filter(Boolean).join(" · ")}
         </p>
       )}
       {state === "error" && (
-        <p className="text-xs font-bold" role="alert" style={{ color: "#B3261E" }}>
+        <p role="alert" style={{ margin: 0, color: "var(--adm-err)" }}>
           {error}
         </p>
       )}
 
       <Field label={a.vidYtFallback}>
-        <div className="grid gap-2">
-          <Text
-            value={youtubeId}
-            dir="ltr"
-            placeholder={a.vidYtFallbackPh}
-            onChange={(e) => onYoutubeId(extractYoutubeVideoId(e.target.value) ?? e.target.value.trim())}
-          />
-        </div>
+        <Text
+          value={youtubeId}
+          dir="ltr"
+          placeholder={a.vidYtFallbackPh}
+          onChange={(e) => onYoutubeId(extractYoutubeVideoId(e.target.value) ?? e.target.value.trim())}
+        />
       </Field>
     </div>
   );

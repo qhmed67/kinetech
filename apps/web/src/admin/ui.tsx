@@ -1,37 +1,64 @@
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconCheck,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react";
 import { useLang } from "../components/lang";
 
-export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({
+  title,
+  aside,
+  children,
+}: {
+  title: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="rounded-[20px] border bg-white p-6" style={{ borderColor: "var(--kt-line)" }}>
-      <h2 className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>
-        {title}
-      </h2>
-      <div className="mt-4 grid gap-4">{children}</div>
+    <section className="adm-sec">
+      <div className="adm-sec-h">
+        <h2>{title}</h2>
+        {aside !== undefined && <span>{aside}</span>}
+      </div>
+      <div className="adm-g">{children}</div>
     </section>
   );
 }
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** Inputs that belong to the Field rendered around them. */
+const FieldInput = createContext<{ id: string } | null>(null);
+let fieldSeq = 0;
+
+export function Field({ label, opt, children }: { label: string; opt?: string; children: React.ReactNode }) {
+  const [id] = useState(() => `field-${(fieldSeq += 1)}`);
+  // The caption is not a wrapping <label>: nesting the control inside one makes
+  // its placeholder join the accessible name, so getByLabel("Course name")
+  // stops matching. Controls claim the caption as aria-label instead — they
+  // are nested through arbitrary markup, which htmlFor cannot reach.
+  const caption = opt === undefined ? label : `${label} (${opt})`;
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-[13px] font-bold" style={{ color: "var(--muted)" }}>
-        {label}
-      </span>
-      {children}
-    </label>
+    <div className="adm-f">
+      <span className="adm-lb" id={id}>{caption}</span>
+      <FieldInput.Provider value={{ id }}>{children}</FieldInput.Provider>
+    </div>
   );
 }
 
-const inputCls =
-  "w-full rounded-xl border bg-white px-4 py-2.5 text-[15px] outline-none focus:border-[var(--accent)]";
+function useFieldLabel(props: { "aria-label"?: string; "aria-labelledby"?: string }) {
+  const field = useContext(FieldInput);
+  const own = props["aria-label"] !== undefined || props["aria-labelledby"] !== undefined;
+  return own || !field ? {} : { "aria-labelledby": field.id };
+}
 
 export function Text(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={inputCls} style={{ borderColor: "var(--border)" }} />;
+  return <input {...props} {...useFieldLabel(props)} className="adm-input" />;
 }
 
 export function Area(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} rows={3} className={inputCls} style={{ borderColor: "var(--border)" }} />;
+  return <textarea {...props} {...useFieldLabel(props)} rows={3} className="adm-input" />;
 }
 
 export function Check({
@@ -44,34 +71,34 @@ export function Check({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5" style={{ borderColor: "var(--border)" }}>
+    <label
+      className="flex min-h-12 cursor-pointer items-center gap-3"
+      style={{ background: "var(--adm-c1)", borderRadius: 14, padding: "0 16px" }}
+    >
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-5 w-5 accent-[#6E4E9C]"
+        className="h-5 w-5"
+        style={{ accentColor: "var(--accent)" }}
       />
-      <span className="text-[15px] font-bold">{label}</span>
+      <span style={{ fontWeight: 700 }}>{label}</span>
     </label>
   );
 }
 
 export function LangTabs({ value, onChange }: { value: "en" | "ar"; onChange: (v: "en" | "ar") => void }) {
   return (
-    <div className="flex gap-2" role="group" aria-label="language">
+    <div className="adm-seg" role="group" aria-label="language">
       {(["en", "ar"] as const).map((l) => (
         <button
           key={l}
           type="button"
           onClick={() => onChange(l)}
           aria-pressed={value === l}
-          className="rounded-full px-5 py-1.5 text-sm font-bold"
-          style={
-            value === l
-              ? { background: "var(--accent)", color: "#fff", fontFamily: "var(--font-display)" }
-              : { background: "var(--surface)", color: "var(--muted)", fontFamily: "var(--font-display)" }
-          }
+          className="adm-chip"
         >
+          <IconCheck size={16} stroke={2} aria-hidden />
           {l === "en" ? "EN" : "AR"}
         </button>
       ))}
@@ -104,26 +131,19 @@ export function StringList({
               next[i] = e.target.value;
               onChange(next);
             }}
-            className={inputCls}
-            style={{ borderColor: "var(--border)" }}
+            className="adm-input"
           />
           <button
             type="button"
             onClick={() => onChange(items.filter((_, k) => k !== i))}
             aria-label="remove"
-            className="grid h-11 w-11 flex-none place-items-center rounded-xl border"
-            style={{ borderColor: "var(--border)", color: "#B3261E" }}
+            className="adm-ib d"
           >
-            ×
+            <IconTrash size={17} stroke={1.8} aria-hidden />
           </button>
         </div>
       ))}
-      <button
-        type="button"
-        onClick={() => onChange([...items, ""])}
-        className="btn btn-secondary self-start"
-        style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}
-      >
+      <button type="button" onClick={() => onChange([...items, ""])} className="adm-chip self-start">
         + {addLabel}
       </button>
     </div>
@@ -149,19 +169,13 @@ export function ChipInput({
   };
   return (
     <div
-      className="flex flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2"
-      style={{ borderColor: "var(--border)" }}
+      className="adm-chipin"
       onClick={(e) => {
-        const input = e.currentTarget.querySelector("input");
-        input?.focus();
+        if (e.target === e.currentTarget) e.currentTarget.querySelector("input")?.focus();
       }}
     >
       {items.map((s, i) => (
-        <span
-          key={`${s}-${i}`}
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold"
-          style={{ background: "var(--teal-soft)", color: "var(--kt-deep)" }}
-        >
+        <span key={`${s}-${i}`} className="adm-tag">
           {s}
           <button
             type="button"
@@ -170,10 +184,8 @@ export function ChipInput({
               e.stopPropagation();
               onChange(items.filter((_, k) => k !== i));
             }}
-            className="grid h-5 w-5 place-items-center rounded-full"
-            style={{ background: "rgba(0,0,0,0.08)" }}
           >
-            ×
+            <IconX size={14} stroke={2} aria-hidden />
           </button>
         </span>
       ))}
@@ -188,12 +200,11 @@ export function ChipInput({
             commit(val);
           } else if (e.key === "Backspace" && !val && items.length) {
             onChange(items.slice(0, -1));
-          } else if (e.key === "," ) {
+          } else if (e.key === ",") {
             e.preventDefault();
             commit(val);
           }
         }}
-        className="min-w-[140px] flex-1 bg-transparent py-1.5 text-[15px] outline-none"
       />
     </div>
   );
@@ -205,20 +216,26 @@ export function RowActions({
   onDel,
   upFirst,
   downLast,
+  delLast,
 }: {
   onUp: () => void;
   onDown: () => void;
   onDel: () => void;
   upFirst?: boolean;
   downLast?: boolean;
+  delLast?: boolean;
 }) {
-  const btn =
-    "grid h-9 w-9 place-items-center rounded-lg border text-sm font-bold disabled:opacity-30";
   return (
-    <span className="flex flex-none gap-1.5">
-      <button type="button" disabled={upFirst} onClick={onUp} aria-label="up" className={btn} style={{ borderColor: "var(--border)" }}>↑</button>
-      <button type="button" disabled={downLast} onClick={onDown} aria-label="down" className={btn} style={{ borderColor: "var(--border)" }}>↓</button>
-      <button type="button" onClick={onDel} aria-label="delete" className={btn} style={{ borderColor: "var(--border)", color: "#B3261E" }}>×</button>
+    <span className="flex flex-none gap-0.5">
+      <button type="button" disabled={upFirst} onClick={onUp} aria-label="up" className="adm-ib">
+        <IconArrowUp size={17} stroke={1.8} aria-hidden />
+      </button>
+      <button type="button" disabled={downLast} onClick={onDown} aria-label="down" className="adm-ib">
+        <IconArrowDown size={17} stroke={1.8} aria-hidden />
+      </button>
+      <button type="button" disabled={delLast} onClick={onDel} aria-label="delete" className="adm-ib d">
+        <IconTrash size={17} stroke={1.8} aria-hidden />
+      </button>
     </span>
   );
 }

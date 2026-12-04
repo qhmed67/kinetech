@@ -120,7 +120,7 @@ export function NotificationBell({
         aria-label={t.dashboard.notifT}
         aria-expanded={open}
         className={className}
-        style={{ border: "1px solid var(--border)", background: "var(--accent-soft)", color: "var(--accent)" }}
+        style={{ border: "1px solid var(--kt-line)", background: "var(--bg)", color: "var(--kt-deep)" }}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true" className={`h-5 w-5 ${unread > 0 ? "bell-ring" : ""}`}>
           <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6" />

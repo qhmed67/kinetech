@@ -2,6 +2,26 @@ import { useEffect, useRef, useState } from "react";
 import { getCourse, useContent } from "../store";
 import { SafeImg } from "../components/SafeImg";
 import { useLang } from "../components/lang";
+import { getUser } from "../auth";
+import { isSupabaseConfigured } from "../lib/db/env";
+
+type Seats = { taken: number; cap: number | null };
+
+/** Seats already granted on this course, so the hero can hide a CTA the
+    server would reject anyway. Failure leaves the seats unknown (null). */
+function useSeats(slug: string): Seats | null {
+  const [seats, setSeats] = useState<Seats | null>(null);
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let alive = true;
+    void import("../lib/db/coursesDb")
+      .then((m) => m.getCourseSeats(slug))
+      .then((s) => { if (alive) setSeats(s); })
+      .catch(() => { if (alive) setSeats(null); });
+    return () => { alive = false; };
+  }, [slug]);
+  return seats;
+}
 
 function FactIcon({ path }: { path: string }) {
   return (
@@ -24,6 +44,15 @@ export function CourseDetail({ slug }: { slug: string }) {
   useContent();
   const course = getCourse(lang, slug);
   const price = course?.price ?? d.contactPricing;
+  const seats = useSeats(slug);
+  // Enrolment is server-owned: the grants sync writes it to the local user,
+  // and the CTA stays dead until the admin revokes the course.
+  const enrolled = getUser()?.enrolled.includes(slug) ?? false;
+  // A full course is equally unbookable; only pass when seats are known to be
+  // left, so an offline probe never opens a booking the server will refuse.
+  const full = seats !== null && seats.cap !== null && seats.taken >= seats.cap;
+  const closed = enrolled || full;
+  const closedLabel = enrolled ? d.enrolledBtn : d.fullBtn;
   const topRef = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);
 
@@ -136,13 +165,25 @@ export function CourseDetail({ slug }: { slug: string }) {
                   {price}
                 </p>
               </div>
-              <a
-                href={`#/checkout/${course.slug}`}
-                className="btn btn-primary w-full sm:w-auto"
-                style={{ padding: "14px 40px", fontSize: 16 }}
-              >
-                {t.orders.checkoutTitle}
-              </a>
+              {closed ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="btn btn-primary w-full cursor-not-allowed opacity-60 sm:w-auto"
+                  style={{ padding: "14px 40px", fontSize: 16 }}
+                >
+                  {closedLabel}
+                </button>
+              ) : (
+                <a
+                  href={`#/checkout/${course.slug}`}
+                  className="btn btn-primary w-full sm:w-auto"
+                  style={{ padding: "14px 40px", fontSize: 16 }}
+                >
+                  {t.orders.checkoutTitle}
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -308,14 +349,26 @@ export function CourseDetail({ slug }: { slug: string }) {
               {price}
             </span>
           </p>
-          <a
-            href={`#/checkout/${course.slug}`}
-            tabIndex={past ? 0 : -1}
-            className="btn btn-primary flex-none"
-            style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
-          >
-            {t.orders.checkoutTitle}
-          </a>
+          {enrolled ? (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="btn btn-primary flex-none cursor-not-allowed opacity-60"
+              style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
+            >
+              {closedLabel}
+            </button>
+          ) : (
+            <a
+              href={`#/checkout/${course.slug}`}
+              tabIndex={past ? 0 : -1}
+              className="btn btn-primary flex-none"
+              style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
+            >
+              {t.orders.checkoutTitle}
+            </a>
+          )}
         </div>
       </div>
     </main>
