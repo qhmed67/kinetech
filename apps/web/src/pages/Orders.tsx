@@ -1,13 +1,69 @@
-import { useEffect, useState } from "react";
-import { IconChevronRight, IconTicket } from "@tabler/icons-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  IconAlertTriangle,
+  IconArrowLeft,
+  IconArrowRight,
+  IconCalendarEvent,
+  IconReceipt2,
+  IconTicket,
+} from "@tabler/icons-react";
 import { useLang } from "../components/lang";
 import { OrderStatusBadge } from "../components/OrderStatusBadge";
 import type { KtUser } from "../auth";
 import { listMyOrdersDb } from "../lib/db/ordersDb";
 import { formatOrderDate, formatOrderPrice, type CourseOrder } from "../lib/orders";
 
-export function Orders({ user, ready }: { user: KtUser | null; ready: boolean }) {
+/* "طلباتي" is the student's quiet back-office, not a storefront. Every
+   surface is soft: an off-white page, raised cards with a light source from
+   the top-start corner and a pressed well inside them. Tokens stay local so
+   the public catalogue keeps its sharper look. */
+
+/** Orders that still need money or a human: everything before "paid". */
+const isActive = (s: CourseOrder["status"]) => s === "new" || s === "contacted" || s === "confirmed";
+const isSettled = (s: CourseOrder["status"]) => s === "paid" || s === "completed";
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="ord-stat">
+      <span className="ord-stat-v" dir="ltr">{value}</span>
+      <span className="ord-stat-l">{label}</span>
+    </div>
+  );
+}
+
+function OrderCard({ order }: { order: CourseOrder }) {
   const { lang, t } = useLang();
+  const o = t.orders;
+  const Arrow = lang === "ar" ? IconArrowLeft : IconArrowRight;
+  return (
+    <li>
+      <a href={`#/orders/${order.code}`} className="ord-card group">
+        <div className="ord-card-top">
+          <span className="ord-code" dir="ltr">
+            <IconTicket size={14} stroke={1.8} aria-hidden="true" />
+            {order.code}
+          </span>
+          <OrderStatusBadge status={order.status} />
+        </div>
+        <h2 className="ord-title">{order.course_title}</h2>
+        <div className="ord-meta">
+          <span>
+            <IconCalendarEvent size={15} stroke={1.8} aria-hidden="true" />
+            <bdi dir="ltr">{formatOrderDate(order.created_at, lang)}</bdi>
+          </span>
+          <span className="ord-price">{formatOrderPrice(order.price_cents, lang)}</span>
+        </div>
+        <span className="ord-go">
+          {o.viewTicket}
+          <Arrow size={15} stroke={2} aria-hidden="true" />
+        </span>
+      </a>
+    </li>
+  );
+}
+
+export function Orders({ user, ready }: { user: KtUser | null; ready: boolean }) {
+  const { t } = useLang();
   const o = t.orders;
   const [orders, setOrders] = useState<CourseOrder[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -28,13 +84,24 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
     return () => { alive = false; };
   }, [ready, user, reload]);
 
+  const counts = useMemo(() => {
+    const rows = orders ?? [];
+    return {
+      total: rows.length,
+      active: rows.filter((r) => isActive(r.status)).length,
+      settled: rows.filter((r) => isSettled(r.status)).length,
+    };
+  }, [orders]);
+
   if (!ready) {
     return (
-      <main id="content" className="section" style={{ paddingTop: 28 }}>
-        <div className="kt-wrap max-w-[820px]">
-          <div className="h-9 w-48 animate-pulse rounded motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
-          <div className="mt-6 h-28 animate-pulse motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
-          <div className="mt-3 h-28 animate-pulse motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
+      <main id="content" className="ord-page">
+        <div className="kt-wrap max-w-[880px]">
+          <div className="ord-skel h-8 w-40" />
+          <div className="ord-skel mt-4 h-12 w-64" />
+          <div className="ord-skel mt-6 h-24 w-full" />
+          <div className="ord-skel mt-3 h-40 w-full" />
+          <div className="ord-skel mt-3 h-40 w-full" />
         </div>
       </main>
     );
@@ -42,10 +109,10 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
 
   if (!user) {
     return (
-      <main id="content" className="section" style={{ paddingTop: 28 }}>
+      <main id="content" className="ord-page">
         <div className="kt-wrap max-w-[560px]">
-          <div className="border bg-white p-7 text-center" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
-            <h1 className="text-[25px] font-bold">{o.signInFirst}</h1>
+          <div className="ord-panel text-center">
+            <h1 className="text-[24px] font-bold">{o.signInFirst}</h1>
             <a className="btn btn-primary mt-5" href={signInHref}>{o.signIn}</a>
           </div>
         </div>
@@ -54,31 +121,49 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
   }
 
   return (
-    <main id="content" className="section" style={{ paddingTop: 28, background: "var(--surface)" }}>
-      <div className="kt-wrap max-w-[820px]">
-        <a href="#/dashboard" className="text-sm font-bold" style={{ color: "var(--accent)" }}>{o.backDashboard}</a>
-        <p className="mt-5 text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--muted)" }}>KINETECH / BOOKINGS</p>
-        <h1 className="mt-1 text-[34px] font-bold leading-none md:text-[44px]" style={{ fontFamily: "var(--font-display)", letterSpacing: "-.03em" }}>{o.title}</h1>
-        <p className="mt-2 text-[13px] leading-6" style={{ color: "var(--muted)" }}>{o.orderListSub}</p>
+    <main id="content" className="ord-page">
+      <div className="kt-wrap max-w-[880px]">
+        <a href="#/dashboard" className="ord-back">
+          <IconArrowRight size={16} stroke={2} aria-hidden="true" className="rtl:hidden" />
+          <IconArrowLeft size={16} stroke={2} aria-hidden="true" className="ltr:hidden" />
+          {o.backDashboard}
+        </a>
+
+        <p className="ord-eyebrow">{o.eyebrow}</p>
+        <h1 className="ord-h1">{o.title}</h1>
+        <p className="ord-sub">{o.orderListSub}</p>
+
+        {orders !== null && orders.length > 0 && !failed && (
+          <div className="ord-stats">
+            <Stat label={o.statTotal} value={counts.total} />
+            <Stat label={o.statActive} value={counts.active} />
+            <Stat label={o.statPaid} value={counts.settled} />
+          </div>
+        )}
 
         {failed && (
-          <div className="mt-5 border bg-white p-5" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
-            <p className="text-sm font-semibold" style={{ color: "#B3261E" }}>{o.loadFail}</p>
-            <button type="button" className="btn btn-secondary mt-3" onClick={() => { setReload((v) => v + 1); }}>{o.admin.refresh}</button>
+          <div className="ord-panel ord-panel-bad" role="alert">
+            <p className="ord-bad-t">
+              <IconAlertTriangle size={18} stroke={1.8} aria-hidden="true" />
+              {o.loadFail}
+            </p>
+            <button type="button" className="ord-btn" onClick={() => { setReload((v) => v + 1); }}>
+              {o.retry}
+            </button>
           </div>
         )}
 
         {!failed && orders === null && (
-          <div className="mt-5 space-y-3">
-            <div className="h-28 animate-pulse motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
-            <div className="h-28 animate-pulse motion-reduce:animate-none" style={{ background: "var(--kt-line)" }} />
+          <div className="mt-6 grid gap-3">
+            <div className="ord-skel h-40 w-full" />
+            <div className="ord-skel h-40 w-full" />
           </div>
         )}
 
         {!failed && orders !== null && orders.length === 0 && (
-          <div className="mt-5 border bg-white px-6 py-10 text-center" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: "var(--teal-soft)" }}>
-              <IconTicket size={26} stroke={1.6} aria-hidden="true" style={{ color: "var(--kt-deep)" }} />
+          <div className="ord-panel mt-6 text-center">
+            <span className="ord-orb" aria-hidden="true">
+              <IconTicket size={26} stroke={1.7} />
             </span>
             <p className="mt-4 text-[17px] font-bold">{o.empty}</p>
             <a href="#/courses" className="btn btn-primary mt-5">{o.emptyCta}</a>
@@ -86,31 +171,15 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
         )}
 
         {!failed && orders !== null && orders.length > 0 && (
-          <ul className="mt-5 border bg-white" style={{ borderColor: "var(--kt-line)", borderRadius: 2 }}>
-            {orders.map((order) => (
-              <li key={order.id}>
-                <a
-                  href={`#/orders/${order.code}`}
-                  className="order-card group block border-b p-5 transition-colors last:border-b-0"
-                  style={{ borderColor: "var(--kt-line)" }}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[12px] font-bold" dir="ltr">{order.code}</span>
-                    <OrderStatusBadge status={order.status} />
-                  </div>
-                  <h2 className="mt-2 text-[19px] font-bold leading-[1.35]">{order.course_title}</h2>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[12px]" style={{ color: "var(--muted)" }}>
-                    <span><bdi dir="ltr">{formatOrderDate(order.created_at, lang)}</bdi></span>
-                    <span className="font-bold" style={{ color: "var(--accent)" }}>{formatOrderPrice(order.price_cents, lang)}</span>
-                  </div>
-                  <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-bold" style={{ color: "var(--kt-deep)" }}>
-                    {o.viewTicket}
-                    <IconChevronRight size={15} stroke={2} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="ord-count">
+              <IconReceipt2 size={16} stroke={1.8} aria-hidden="true" />
+              {orders.length === 1 ? o.countOne : o.countMany.replace("{n}", String(orders.length))}
+            </p>
+            <ul className="ord-list">
+              {orders.map((order) => <OrderCard key={order.id} order={order} />)}
+            </ul>
+          </>
         )}
       </div>
     </main>

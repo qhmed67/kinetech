@@ -600,3 +600,71 @@ textarea.adm-input{height:auto;min-height:96px;padding:12px 16px;resize:vertical
 .adm-bar{border-radius:24px}
 }
 @media (prefers-reduced-motion:reduce){.adm *{transition:none!important}}
+
+/* "طلباتي": soft-surface back office. A single off-white canvas, cards that
+   read as raised from a top-start light, and wells pressed into them. The
+   palette is the brand purple/teal at low saturation so it stays calm next
+   to the catalogue rather than competing with it. */
+.ord-page{
+  --ord-canvas: #F1EEF5;
+  --ord-card: #F6F3F9;
+  --ord-well: #E9E4F0;
+  --ord-ink: #241C36;
+  --ord-soft: #6A6280;
+  --ord-up: 0 1px 1px rgba(46, 32, 74, .04), 0 10px 24px -12px rgba(46, 32, 74, .28), 0 2px 6px -2px rgba(46, 32, 74, .1);
+  --ord-up-lg: 0 2px 3px rgba(46, 32, 74, .05), 0 22px 44px -20px rgba(46, 32, 74, .34), 0 4px 10px -4px rgba(46, 32, 74, .1);
+  --ord-in: inset 2px 2px 5px rgba(46, 32, 74, .13), inset -2px -2px 5px rgba(255, 255, 255, .92);
+  padding-block: clamp(28px, 4vw, 44px) clamp(56px, 7vw, 88px);
+  background: var(--ord-canvas);
+  color: var(--ord-ink);
+  min-height: 60vh;
+}
+.ord-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:13px;font-weight:700;color:var(--ord-soft);transition:color .15s ease}
+.ord-back:hover{color:var(--accent)}
+.ord-eyebrow{margin:6px 0 0;font-family:var(--font-display);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.ord-h1{margin:6px 0 0;font-family:var(--font-display);font-size:clamp(30px,3.6vw,42px);font-weight:700;line-height:1.15;letter-spacing:-.03em;color:var(--ord-ink)}
+html[dir="rtl"] .ord-h1{letter-spacing:0}
+.ord-sub{margin:8px 0 0;max-width:56ch;font-size:14px;line-height:1.75;color:var(--ord-soft)}
+
+.ord-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.ord-stat{display:grid;gap:2px;padding:16px 18px;border-radius:20px;background:var(--ord-card);box-shadow:var(--ord-up)}
+.ord-stat-v{font-family:var(--font-mono);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--kt-deep)}
+.ord-stat-l{font-size:12px;font-weight:700;color:var(--ord-soft)}
+
+.ord-panel{margin-top:18px;padding:26px 22px;border-radius:26px;background:var(--ord-card);box-shadow:var(--ord-up)}
+.ord-panel-bad{text-align:start}
+.ord-bad-t{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:14px;font-weight:700;line-height:1.6;color:#9C2A22}
+.ord-bad-t svg{flex:0 0 auto;margin-top:2px}
+.ord-orb{display:grid;place-items:center;width:64px;height:64px;margin-inline:auto;border-radius:50%;background:var(--ord-card);box-shadow:var(--ord-up);color:var(--accent)}
+.ord-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:14px;padding:8px 18px;border:0;border-radius:999px;background:var(--ord-card);box-shadow:var(--ord-up);font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--kt-deep);transition:box-shadow .15s ease,transform .06s ease}
+.ord-btn:active{transform:translateY(1px);box-shadow:var(--ord-in)}
+
+.ord-count{display:flex;align-items:center;gap:7px;margin:24px 0 10px 2px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--ord-soft)}
+.ord-list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.ord-card{display:block;padding:20px;border-radius:24px;background:var(--ord-card);box-shadow:var(--ord-up);transition:box-shadow .18s ease,transform .18s ease}
+.ord-card:focus-visible{outline-offset:4px}
+@media(hover:hover){
+  .ord-card:hover{transform:translateY(-2px);box-shadow:var(--ord-up-lg)}
+  .ord-btn:hover{box-shadow:var(--ord-up-lg)}
+}
+.ord-card-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.ord-code{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--ord-well);box-shadow:var(--ord-in);font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--kt-deep)}
+.ord-code svg{color:var(--accent)}
+.ord-title{margin:14px 0 0;font-family:var(--font-display);font-size:19px;font-weight:700;line-height:1.45;color:var(--ord-ink)}
+.ord-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:13px;color:var(--ord-soft)}
+.ord-meta > span{display:inline-flex;align-items:center;gap:7px}
+.ord-price{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--accent)}
+.ord-go{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:13px;font-weight:700;color:var(--kt-deep)}
+.ord-go svg{transition:transform .18s ease}
+@media(hover:hover){.ord-card:hover .ord-go svg{transform:translateX(2px)}html[dir="rtl"] .ord-card:hover .ord-go svg{transform:translateX(-2px)}}
+
+.ord-skel{border-radius:24px;background:var(--ord-well);box-shadow:var(--ord-in);animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}
+@media (max-width:640px){
+  .ord-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .ord-stat{padding:12px 10px;border-radius:16px}
+  .ord-stat-v{font-size:19px}
+  .ord-stat-l{font-size:10.5px}
+  .ord-card{padding:16px;border-radius:20px}
+  .ord-panel{padding:22px 16px;border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){.ord-page *{transition:none!important}.ord-skel{animation:none}}
