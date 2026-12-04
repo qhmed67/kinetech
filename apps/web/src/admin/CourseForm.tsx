@@ -17,6 +17,7 @@ import {
   type StoreCourse,
 } from "../store";
 import { useLang } from "../components/lang";
+import { SafeImg } from "../components/SafeImg";
 import { Area, ChipInput, Field, RowActions, Section, Text } from "./ui";
 import { ExamBuilder } from "./ExamBuilder";
 import { VideoStreamFields } from "./VideoStreamFields";
@@ -183,7 +184,8 @@ export function CourseForm({ slug }: { slug?: string }) {
   const [notified, setNotified] = useState<{ covered: number; total: number } | null>(null);
   // New-video titles this push detected (novel srcs). Null = not measured.
   const [freshCount, setFreshCount] = useState<number | null>(null);
-  const setNoticeErr = (_v: string) => {};
+  // Notice step failed (save itself is green): exact reason, not silence.
+  const [noticeErr, setNoticeErr] = useState("");
   const [saveTick, setSaveTick] = useState(0);
   // Dirty = admin typed something not yet saved. While pristine, the form
   // follows store updates (hydrates, other tabs) instead of showing stale
@@ -685,8 +687,18 @@ export function CourseForm({ slug }: { slug?: string }) {
           ? a.savedLocalOnly
           : a.saved;
 
+  // Live card preview (the same fields the catalog renders) so an admin
+  // sees the card before saving instead of after.
+  const other = lt === "ar" ? "en" : "ar";
+  const previewName = course.name[lt].trim() || course.name[other].trim();
+  const previewInstructor = course.instructor.name[lt].trim() || course.instructor.name[other].trim();
+  const previewPrice = (course.price?.[lt]?.trim() ?? "") || (course.price?.[other]?.trim() ?? "");
+  const previewDuration = course.duration[lt].trim() || course.duration[other].trim();
+  const totalMins = course.videos.reduce((n, v) => n + (v.mins || 0), 0);
+  const catLabel = track === "bac" ? t.catalog.catBac : track === "tech" ? t.catalog.catProg : t.catalog.catOther;
   // Save failures must name their cause where the status sits, not only at
   // the top of a page that scrolls away from the sticky bar.
+  const syncFail = saved && cloud === "fail";
 
   return (
     <div>
@@ -822,181 +834,277 @@ export function CourseForm({ slug }: { slug?: string }) {
             </div>
           </Section>
 
-        </div>
-      </div>
-      <Section title={a.secMedia}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={a.fInsName}>
-            <Text value={course.instructor.name[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => set({ instructor: { ...course.instructor, name: { ...course.instructor.name, [lt]: e.target.value } } })} />
-          </Field>
-          <Field label={a.fInsSpec}>
-            <Text value={course.instructor.spec[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => set({ instructor: { ...course.instructor, spec: { ...course.instructor.spec, [lt]: e.target.value } } })} />
-          </Field>
-        </div>
-        <ImageUrlField label={a.fPhotoCard} value={course.photoCard} onChange={(v) => set({ photoCard: v })} />
-        <ImageUrlField label={a.fPhotoDetail} value={course.photoDetail} onChange={(v) => set({ photoDetail: v })} />
-      </Section>
-
-      <Section title={a.secCurr}>
-        {course.modules[lt].map((m, i) => {
-          const open = openMod === i;
-          const other = lt === "ar" ? "en" : "ar";
-          // Cross-language fallback for header labels (titles typed in one
-          // language show in both UI languages).
-          const sec = ((course.sections?.[lt]?.[i] ?? "").trim()
-            || (course.sections?.[other]?.[i] ?? "").trim());
-          const title = ((m.t || "").trim()
-            || (course.modules[other][i]?.t || "").trim());
-          const vsrc = (course.videos[i]?.src ?? "").trim();
-          const badge = vsrc === ""
-            ? (lt === "ar" ? " · بلا فيديو" : " · no video")
-            : extractYoutubeId(vsrc) !== null
-              ? " · YouTube"
-              : extractDriveId(vsrc) !== null
-                ? " · Drive"
-                : "";
-          return (
-          <div key={i} className="rounded-2xl border p-4" style={{ borderColor: "var(--kt-line)", background: "var(--surface)" }}>
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setOpenMod(open ? null : i)}
-                aria-expanded={open}
-                className="flex min-w-0 flex-1 items-center gap-2 text-start"
-              >
-                <strong className="flex-none" style={{ fontFamily: "var(--font-display)" }}>#{i + 1}</strong>
-                <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "var(--muted)" }}>
-                  {[sec, title].filter(Boolean).join(" · ")}{badge}
-                </span>
-                <span aria-hidden="true" className="flex-none text-sm" style={{ color: "var(--muted)" }}>
-                  {open ? "▾" : "▸"}
-                </span>
-              </button>
-              <RowActions
-                onUp={() => move(i, -1)}
-                onDown={() => move(i, 1)}
-                onDel={() => delMod(i)}
-                upFirst={i === 0}
-                downLast={i === course.modules[lt].length - 1}
+          <Section title={a.secMedia}>
+            <Field label={a.fInsName}>
+              <Text
+                value={course.instructor.name[lt]}
+                dir={lt === "ar" ? "rtl" : "ltr"}
+                placeholder={lt === "ar" ? "مثال: محمد وليد" : "e.g. Mohamed Walid"}
+                onChange={(e) => set({ instructor: { ...course.instructor, name: { ...course.instructor.name, [lt]: e.target.value } } })}
+              />
+            </Field>
+            <Field label={a.fInsSpec}>
+              <Text
+                value={course.instructor.spec[lt]}
+                dir={lt === "ar" ? "rtl" : "ltr"}
+                placeholder={lt === "ar" ? "مثال: مهندس إلكترونيات" : "e.g. Electronics engineer"}
+                onChange={(e) => set({ instructor: { ...course.instructor, spec: { ...course.instructor.spec, [lt]: e.target.value } } })}
+              />
+            </Field>
+            <div className="adm-full">
+              <ImageUrlField
+                label={a.fPhotoCard}
+                value={course.photoCard}
+                hint={lt === "ar" ? "الصورة اللي بتظهر في كتالوج الكورسات. لازم الرابط يكون مشاركة عامة." : "Shown on the catalog card — the link must be public."}
+                onChange={(v) => set({ photoCard: v })}
               />
             </div>
-            {open && (
-            <div className="mt-3 grid gap-3">
-              <Field label={a.secLabel}>
-                <Text
-                  value={course.sections?.[lt]?.[i] ?? ""}
-                  dir={lt === "ar" ? "rtl" : "ltr"}
-                  placeholder={a.secPh}
-                  onChange={(e) => setSec(i, e.target.value)}
-                />
-              </Field>
-              <Field label={a.modT}>
-                <Text value={m.t} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setMod(i, "t", e.target.value)} />
-              </Field>
-              <Field label={a.modD}>
-                <Area value={m.d} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setMod(i, "d", e.target.value)} />
-              </Field>
-              <div className="grid gap-3 sm:grid-cols-[1fr_150px]">
-                <VideoLinkField label={a.vidSrc} value={course.videos[i]?.src ?? ""} onChange={(v) => setVid(i, { src: v.trim() })} />
-                <Field label={a.vidMins}>
-                  <div className="grid gap-1">
-                    {(!detecting[i] && detectFail[i]) ? (
-                      // Auto-measure impossible here (viewer-only Drive files
-                      // expose no duration headers) — manual fallback so the
-                      // lesson is never stuck on a wrong number.
-                      <Text
-                        type="number"
-                        dir="ltr"
-                        min={1}
-                        value={course.videos[i]?.mins ?? 10}
-                        onChange={(e) => setVid(i, { mins: Math.max(1, parseInt(e.target.value, 10) || 0) || 10 })}
-                      />
-                    ) : (
-                      <p dir="ltr" className="rounded-xl border bg-white px-4 py-2.5 text-[15px] font-bold" style={{ borderColor: "var(--border)" }}>
-                        {detecting[i]
-                          ? (lt === "ar" ? "بيقيس…" : "measuring…")
-                          : `${course.videos[i]?.mins ?? 10} ${lt === "ar" ? "دقيقة (تلقائي)" : "min (auto)"}`}
-                      </p>
-                    )}
-                    {!detecting[i] && detectFail[i] && (
-                      <p className="text-xs font-bold" role="alert" style={{ color: "#B3261E" }}>
-                        {detectWhy[i] === "refused"
-                          ? (lt === "ar"
-                            ? "درايف رفض الملف — المشاركة لازم تبقى Anyone with the link (التحميل يفضل مقفول عادي)."
-                            : "Drive refused the file — sharing must be Anyone with the link (download may stay OFF).")
-                          : (lt === "ar"
-                            ? "تعذر القياس التلقائي (ملف مشاهدة فقط) — دخّل المدة يدويًا."
-                            : "Auto-measure impossible (view-only file) — enter minutes manually.")}
-                      </p>
-                    )}
-                  </div>
-                </Field>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <LinkField label={a.vidAssign} value={course.videos[i]?.assign ?? ""} onChange={(v) => setVid(i, { assign: v.trim() })} />
-                <LinkField label={a.vidExam} value={course.videos[i]?.exam ?? ""} onChange={(v) => setVid(i, { exam: v.trim() })} />
-              </div>
-              <VideoStreamFields
-                src={course.videos[i]?.src ?? ""}
-                youtubeId={course.videos[i]?.youtubeId ?? ""}
-                onYoutubeId={(v) => setVid(i, { youtubeId: v })}
-              />
-              {!isNew && course.slug.trim() !== "" && (
-                <div className="rounded-2xl border p-4" style={{ borderColor: "var(--kt-teal)", background: "#fff" }}>
-                  <h4 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>
-                    {a.examBuilderT}
-                  </h4>
-                  <p className="mt-1 text-[13px]" style={{ color: "var(--muted)" }}>
-                    {a.examBuilderD}
-                  </p>
-                  <div className="mt-3">
-                    <ExamBuilder key={`${course.slug.trim()}:${i}:${saveTick}`} slug={course.slug.trim()} idx={i} />
-                  </div>
-                </div>
-              )}
+            <div className="adm-full">
+              <ImageUrlField label={a.fPhotoDetail} value={course.photoDetail} onChange={(v) => set({ photoDetail: v })} />
             </div>
-            )}
-          </div>
-          );
-        })}
-        <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={addMod} className="btn btn-secondary self-start" style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}>
-            + {a.addMod}
-          </button>
-          <button type="button" onClick={detectAll} className="btn btn-secondary self-start" style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}>
-            {a.vidDetectAll}
-          </button>
-        </div>
-      </Section>
+            <div className="adm-full">
+              <Field label={a.fInsBio}>
+                <Area value={course.instructor.bio[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => set({ instructor: { ...course.instructor, bio: { ...course.instructor.bio, [lt]: e.target.value } } })} />
+              </Field>
+            </div>
+          </Section>
 
-      <Section title={a.outcomesT}>
-        <ChipInput
-          items={course.outcomes[lt]}
-          onChange={(items) => set({ outcomes: { ...course.outcomes, [lt]: items } })}
-        />
-      </Section>
+          <Section
+            title={a.secCurr}
+            aside={`${course.modules[lt].length} ${a.unitsL} · ${totalMins} ${a.vidMins}`}
+          >
+            <div className="adm-full">
+              <div className="min-w-0">
+                {course.modules[lt].map((m, i) => {
+                  const open = openMod === i;
+                  // Cross-language fallback for header labels (titles typed in one
+                  // language show in both UI languages).
+                  const title = ((m.t || "").trim()
+                    || (course.modules[other][i]?.t || "").trim());
+                  const vsrc = (course.videos[i]?.src ?? "").trim();
+                  const badge = vsrc === ""
+                    ? (lt === "ar" ? " · بلا فيديو" : " · no video")
+                    : extractYoutubeId(vsrc) !== null
+                      ? " · YouTube"
+                      : extractDriveId(vsrc) !== null
+                        ? " · Drive"
+                        : "";
+                  const untitled = lt === "ar" ? "وحدة بدون عنوان" : "Untitled unit";
+                  return (
+                    <div key={i} className={`adm-u${open ? "" : " adm-u-cl"}`}>
+                      <div className="adm-u-h">
+                        <span className="adm-num">{i + 1}</span>
+                        <button type="button" onClick={() => setOpenMod(open ? null : i)} aria-expanded={open} className="adm-u-t">
+                          {title || untitled}
+                          <small>
+                            {vsrc === "" ? (lt === "ar" ? "بلا فيديو" : "no video") : (lt === "ar" ? "فيديو مرفق" : "video attached")}
+                            {badge}
+                          </small>
+                        </button>
+                        {/* flex-none in a flex row still takes its min-content
+                            width when that exceeds the row, so the actions fold
+                            to a second line on phones instead of widening it. */}
+                        <div className="flex w-full flex-wrap justify-end gap-0.5 sm:w-auto">
+                          <RowActions
+                            onUp={() => move(i, -1)}
+                            onDown={() => move(i, 1)}
+                            onDel={() => delMod(i)}
+                            upFirst={i === 0}
+                            downLast={i === course.modules[lt].length - 1}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setOpenMod(open ? null : i)}
+                          aria-label={open ? (lt === "ar" ? "أقفل" : "Collapse") : (lt === "ar" ? "افتح" : "Expand")}
+                          className="adm-ib"
+                        >
+                          <IconChevronUp size={18} stroke={1.8} aria-hidden className="adm-chev" />
+                        </button>
+                      </div>
+                      <div className="adm-u-b">
+                        <div className="adm-g">
+                          <Field label={a.secLabel} opt={lt === "ar" ? "اختياري" : "optional"}>
+                            <Text
+                              value={course.sections?.[lt]?.[i] ?? ""}
+                              dir={lt === "ar" ? "rtl" : "ltr"}
+                              placeholder={a.secPh}
+                              onChange={(e) => setSec(i, e.target.value)}
+                            />
+                          </Field>
+                          <Field label={a.modT}>
+                            <Text
+                              value={m.t}
+                              dir={lt === "ar" ? "rtl" : "ltr"}
+                              placeholder={lt === "ar" ? "مثال: مقدمة عن المتحكمات" : "e.g. Introduction to microcontrollers"}
+                              onChange={(e) => setMod(i, "t", e.target.value)}
+                            />
+                          </Field>
+                          <div className="adm-full">
+                            <Field label={a.modD}>
+                              <Area
+                                value={m.d}
+                                dir={lt === "ar" ? "rtl" : "ltr"}
+                                placeholder={lt === "ar" ? "اللي هيتشرح في الوحدة دي" : "What this unit covers"}
+                                onChange={(e) => setMod(i, "d", e.target.value)}
+                              />
+                            </Field>
+                          </div>
+                          <div className="adm-full">
+                            <VideoLinkField label={a.vidSrc} value={course.videos[i]?.src ?? ""} onChange={(v) => setVid(i, { src: v.trim() })} />
+                          </div>
+                          <Field label={a.vidMins}>
+                            <div className="grid gap-1">
+                              {(!detecting[i] && detectFail[i]) ? (
+                                // Auto-measure impossible here (viewer-only Drive files
+                                // expose no duration headers) — manual fallback so the
+                                // lesson is never stuck on a wrong number.
+                                <Text
+                                  type="number"
+                                  dir="ltr"
+                                  min={1}
+                                  value={course.videos[i]?.mins ?? 10}
+                                  onChange={(e) => setVid(i, { mins: Math.max(1, parseInt(e.target.value, 10) || 0) || 10 })}
+                                />
+                              ) : (
+                                <p dir="ltr" className="adm-input flex items-center font-bold">
+                                  {detecting[i]
+                                    ? (lt === "ar" ? "بيقيس…" : "measuring…")
+                                    : `${course.videos[i]?.mins ?? 10} ${lt === "ar" ? "دقيقة (تلقائي)" : "min (auto)"}`}
+                                </p>
+                              )}
+                              {!detecting[i] && detectFail[i] && (
+                                <p className="adm-err" role="alert">
+                                  {detectWhy[i] === "refused"
+                                    ? (lt === "ar"
+                                      ? "درايف رفض الملف — المشاركة لازم تبقى Anyone with the link (التحميل يفضل مقفول عادي)."
+                                      : "Drive refused the file — sharing must be Anyone with the link (download may stay OFF).")
+                                    : (lt === "ar"
+                                      ? "تعذر القياس التلقائي (ملف مشاهدة فقط) — دخّل المدة يدويًا."
+                                      : "Auto-measure impossible (view-only file) — enter minutes manually.")}
+                                </p>
+                              )}
+                            </div>
+                          </Field>
+                          <div />
+                          <LinkField label={a.vidAssign} opt={lt === "ar" ? "رابط أو ملف" : "link or file"} value={course.videos[i]?.assign ?? ""} onChange={(v) => setVid(i, { assign: v.trim() })} />
+                          <LinkField label={a.vidExam} opt={lt === "ar" ? "رابط أو ملف" : "link or file"} value={course.videos[i]?.exam ?? ""} onChange={(v) => setVid(i, { exam: v.trim() })} />
+                        </div>
+                        <VideoStreamFields
+                          src={course.videos[i]?.src ?? ""}
+                          youtubeId={course.videos[i]?.youtubeId ?? ""}
+                          onYoutubeId={(v) => setVid(i, { youtubeId: v })}
+                        />
+                        {!isNew && course.slug.trim() !== "" && (
+                          <div className="adm-sub">
+                            <h4>{a.examBuilderT}</h4>
+                            <p>{a.examBuilderD}</p>
+                            <div className="mt-3">
+                              <ExamBuilder key={`${course.slug.trim()}:${i}:${saveTick}`} slug={course.slug.trim()} idx={i} />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {/* min-w-0: a plain grid item defaults to min-content, which lets
+                  one long unit card stretch this column past the viewport. */}
+              <div className="adm-add min-w-0">
+                <button type="button" onClick={addMod} className="adm-btn tn sm">
+                  <IconPlus size={16} stroke={2} aria-hidden />
+                  {a.addMod}
+                </button>
+                <button type="button" onClick={detectAll} className="adm-btn tx sm">
+                  {a.vidDetectAll}
+                </button>
+              </div>
+            </div>
+          </Section>
 
-      <div className="grid gap-3">
-        <div className="flex gap-3">
-          <button type="button" onClick={save} className="btn btn-primary">
-            {a.save}
-          </button>
-          {saved && statusText && (
-            <p role="status" className="self-center text-sm font-bold" style={{ color: "var(--adm-err)" }}>{statusText}</p>
+          <Section title={a.outcomesT}>
+            <div className="adm-full">
+              <span className="adm-lb">{lt === "ar" ? "إيه اللي هيطلع بيه الطالب؟" : "What the student walks away with"}</span>
+              <ChipInput
+                items={course.outcomes[lt]}
+                onChange={(items) => set({ outcomes: { ...course.outcomes, [lt]: items } })}
+              />
+            </div>
+          </Section>
+
+          {saved && cloud === "ok" && noticeErr && (
+            <p role="alert" className="adm-notice warn">
+              {lt === "ar" ? `التنبيه متحفظش: ${noticeErr}` : `Notices failed: ${noticeErr}`}
+            </p>
           )}
-        </div>
-        {saved && cloud === "fail" && (
-          <div className="grid gap-2">
-            {cloudErr && (
-              <p role="alert" dir="ltr" className="rounded-xl border px-4 py-2.5 text-[13px] font-bold" style={{ borderColor: "#B3261E", color: "#B3261E", background: "#FDF0EF" }}>
-                {cloudErr}
-              </p>
-            )}
-            <button type="button" onClick={retryPush} className="btn btn-secondary self-start" style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}>
+          {syncFail && cloudErr && (
+            <p role="alert" dir="ltr" className="adm-notice bad">
+              {cloudErr}
+            </p>
+          )}
+          {syncFail && (
+            <button type="button" onClick={retryPush} className="adm-btn tn sm" style={{ marginBottom: 12 }}>
               {lt === "ar" ? "إعادة المزامنة" : "Retry cloud sync"}
             </button>
+          )}
+
+          <div className="adm-bar">
+            <div className="adm-st-wrap">
+              <span className={`adm-st${syncFail ? " bad" : saved ? " ok" : ""}`} role="status">
+                {saved && statusText ? statusText : a.unsaved}
+              </span>
+              {/* A cloud failure is actionable: the row is only local until it
+                  is pushed, so name the error and offer the retry here too. */}
+              {syncFail && cloudErr && (
+                <p role="alert" dir="ltr" className="adm-stetail">{cloudErr}</p>
+              )}
+              {saved && cloud === "ok" && noticeErr && (
+                <p role="alert" className="adm-stetail">
+                  {lt === "ar" ? `التنبيه متحفظش: ${noticeErr}` : `Notices failed: ${noticeErr}`}
+                </p>
+              )}
+            </div>
+            <div className="adm-acts">
+              {syncFail && (
+                <button type="button" onClick={retryPush} className="adm-btn tn">
+                  {lt === "ar" ? "إعادة المزامنة" : "Retry cloud sync"}
+                </button>
+              )}
+              <a href="#/admin/courses" className="adm-btn tx">{a.cancel}</a>
+              <button type="button" onClick={save} className="adm-btn">{a.save}</button>
+            </div>
           </div>
-        )}
+        </div>
+
+        <div className="adm-pv">
+          <div className="adm-lb">{a.preview}</div>
+          <article className="adm-card">
+            <div className="adm-thumb">
+              {course.photoCard.trim() === "" ? (
+                <span className="adm-ico"><IconBook size={30} stroke={1.6} aria-hidden /></span>
+              ) : (
+                <SafeImg src={course.photoCard} alt="" />
+              )}
+            </div>
+            <div className="adm-cb">
+              <span className="adm-cat">{catLabel}</span>
+              <h3 className={previewName ? undefined : "ph"}>{previewName || a.fName}</h3>
+              <div className="adm-who">{previewInstructor || a.fInsName}</div>
+              <div className="adm-meta">
+                <span>
+                  <IconClock size={15} stroke={1.8} aria-hidden />
+                  <b>{previewDuration || `0 ${lt === "ar" ? "أسابيع" : "weeks"}`}</b>
+                </span>
+                <span>
+                  <IconVideo size={15} stroke={1.8} aria-hidden />
+                  <b>{course.modules[lt].length} {lt === "ar" ? "درس" : "lessons"}</b>
+                </span>
+              </div>
+              <div className="adm-price">{previewPrice || a.fPricePh}</div>
+            </div>
+          </article>
+        </div>
       </div>
     </div>
   );
