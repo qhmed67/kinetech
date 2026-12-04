@@ -176,6 +176,10 @@ export function CourseForm({ slug }: { slug?: string }) {
   const isNew = !slug;
   const [course, setCourse] = useState<StoreCourse>(() => getRawCourse(slug ?? "") ?? blank());
   const lt: "en" | "ar" = lang === "ar" ? "ar" : "en";
+  // Red is a claim about this one field. The form-level notice covers the
+  // storage/cloud failures, so only a save that rejected the empty name may
+  // mark the input — a pristine form must look like every other field.
+  const [nameMissing, setNameMissing] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState(false);
   const [cloud, setCloud] = useState<"idle" | "syncing" | "ok" | "fail">("idle");
@@ -217,6 +221,7 @@ export function CourseForm({ slug }: { slug?: string }) {
   useEffect(() => {
     setCourse(getRawCourse(slug ?? "") ?? blank());
     setErr("");
+    setNameMissing(false);
     setSaved(false);
     setCloud("idle");
     setCloudErr("");
@@ -530,6 +535,7 @@ export function CourseForm({ slug }: { slug?: string }) {
 
   const save = async () => {
     const name = course.name.en.trim() || course.name.ar.trim();
+    setNameMissing(!name);
     if (!name) {
       setErr(a.required);
       return;
@@ -727,8 +733,11 @@ export function CourseForm({ slug }: { slug?: string }) {
                   value={course.name[lt]}
                   dir={lt === "ar" ? "rtl" : "ltr"}
                   placeholder={lt === "ar" ? "مثال: دورة الـ Microcontroller من الصفر" : "e.g. Microcontroller from scratch"}
-                  aria-invalid={err !== null || undefined}
-                  onChange={(e) => setL("name", e.target.value)}
+                  aria-invalid={nameMissing || undefined}
+                  onChange={(e) => {
+                    setL("name", e.target.value);
+                    if (nameMissing && e.target.value.trim()) setNameMissing(false);
+                  }}
                 />
               </Field>
             </div>
