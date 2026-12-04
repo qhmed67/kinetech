@@ -127,3 +127,19 @@ async function courseIdBySlug(slug: string): Promise<string | null> {
   const { data } = await sb.from("courses").select("id").eq("slug", slug).single();
   return (data as { id: string } | null)?.id ?? null;
 }
+
+/** Seats taken vs capacity, for the detail page's enrol gate. Unknown (null)
+    when Supabase is off so the CTA falls back to the server's own check. */
+export async function getCourseSeats(slug: string): Promise<{ taken: number; cap: number | null } | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb
+    .from("courses")
+    .select("seats_n,orders(count)")
+    .eq("slug", slug)
+    .single();
+  if (error || !data) return null;
+  const row = data as unknown as { seats_n: number | null; orders: Array<{ count: number }> | null };
+  const taken = row.orders?.[0]?.count ?? 0;
+  return { taken, cap: row.seats_n ?? null };
+}
