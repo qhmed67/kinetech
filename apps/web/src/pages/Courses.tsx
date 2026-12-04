@@ -151,9 +151,9 @@ export function Courses() {
                       draggable={false}
                       className="catpage-photo"
                     />
-                    <span className="catpage-cat">{label}</span>
                   </div>
                   <div className="catpage-card-body">
+                    <span className="catpage-category">{label}</span>
                     <motion.p
                       layoutId={`cat-desig-${i}-${uid}`}
                       className="catpage-who"
