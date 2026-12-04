@@ -51,25 +51,22 @@ const slugify = (s: string) =>
     every media asset lives at a production URL (Drive direct link, CDN). */
 function LinkField({
   label,
+  opt,
   value,
   hint,
   onChange,
 }: {
   label: string;
+  opt?: string;
   value: string;
   hint?: string;
   onChange: (v: string) => void;
 }) {
   return (
-    <Field label={label}>
+    <Field label={label} opt={opt}>
       <div className="grid gap-2">
-        <Text
-          value={value}
-          dir="ltr"
-          placeholder="https://…"
-          onChange={(e) => onChange(e.target.value)}
-        />
-        {hint && <p className="text-xs" style={{ color: "var(--muted)" }}>{hint}</p>}
+        <Text value={value} dir="ltr" placeholder="https://…" onChange={(e) => onChange(e.target.value)} />
+        {hint && <p className="adm-hint">{hint}</p>}
       </div>
     </Field>
   );
@@ -96,26 +93,21 @@ function VideoLinkField({
   return (
     <Field label={label}>
       <div className="grid gap-2">
-        <Text
-          value={value}
-          dir="ltr"
-          placeholder="https://…"
-          onChange={(e) => onChange(e.target.value)}
-        />
+        <Text value={value} dir="ltr" placeholder="https://drive.google.com/file/d/…" onChange={(e) => onChange(e.target.value)} />
         {(isYt || isDrive) && (
           <p className="text-xs font-bold" style={{ color: "var(--accent)" }}>
             {isYt ? "YouTube ✓" : "Google Drive ✓"}
           </p>
         )}
         {unknown && (
-          <p className="text-xs font-bold" role="alert" style={{ color: "#B3261E" }}>
+          <p className="text-xs font-bold" role="alert" style={{ color: "var(--adm-err)" }}>
             {lang === "ar"
               ? "رابط مش معروف — المشغّل ممكن ميشغلوش. الصق رابط YouTube أو Drive."
               : "Unrecognized link — the player may not play it. Paste a YouTube or Drive link."}
           </p>
         )}
-        {hint && <p className="text-xs" style={{ color: "var(--muted)" }}>{hint}</p>}
-        <p className="text-xs" style={{ color: "var(--muted)" }}>{t.admin.vidDriveHint}</p>
+        {hint && <p className="adm-hint">{hint}</p>}
+        <p className="adm-hint">{t.admin.vidDriveHint}</p>
       </div>
     </Field>
   );
@@ -146,9 +138,9 @@ function ImageUrlField({
           placeholder="https://drive.google.com/file/d/…"
           onChange={(e) => onChange(e.target.value)}
         />
-        {hint && <p className="text-xs" style={{ color: "var(--muted)" }}>{hint}</p>}
+        {hint && <p className="adm-hint">{hint}</p>}
         {value.trim() !== "" && !ok && (
-          <p className="text-xs font-bold" role="alert" style={{ color: "#B3261E" }}>
+          <p className="adm-hint" role="alert" style={{ color: "var(--adm-err)" }}>
             {lang === "ar" ? "رابط غير صالح — الصق رابط Drive أو رابط https مباشر." : "Invalid link — paste a Drive share link or a direct https URL."}
           </p>
         )}
@@ -157,7 +149,7 @@ function ImageUrlField({
             src={preview}
             alt=""
             loading="lazy"
-            className="h-28 rounded-xl object-cover"
+            style={{ height: 112, borderRadius: 12, objectFit: "cover" }}
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = "none";
             }}
@@ -324,7 +316,7 @@ export function CourseForm({ slug }: { slug?: string }) {
     setFreshCount(null);
     dirtyRef.current = true;
   };
-  const setL = (key: "name" | "quote" | "duration" | "lessons" | "schedule", v: string) =>
+  const setL = (key: "name" | "quote" | "duration" | "lessons" | "schedule" | "designation" | "cta" | "level" | "seats", v: string) =>
     set({ [key]: { ...course[key], [lt]: v } } as Partial<StoreCourse>);
 
   const track: TrackOpt = course.bac ? "bac" : course.cat === "other" ? "other" : "tech";
@@ -686,8 +678,9 @@ export function CourseForm({ slug }: { slug?: string }) {
         : cloud === "fail"
           ? a.savedLocalOnly
           : a.saved;
-  const statusColor = cloud === "fail" ? "#B3261E" : "var(--accent)";
 
+  // Live card preview (the same fields the catalog renders) so an admin
+  // sees the card before saving instead of after.
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -707,7 +700,7 @@ export function CourseForm({ slug }: { slug?: string }) {
         <p role="alert" className="text-sm font-bold" style={{ color: "#B3261E" }}>{err}</p>
       )}
       {saved && statusText && (
-        <p role="status" className="text-sm font-bold" style={{ color: statusColor }}>{statusText}</p>
+        <p role="status" className="text-sm font-bold" style={{ color: "var(--adm-err)" }}>{statusText}</p>
       )}
       {saved && cloud === "ok" && noticeErr && (
         <p role="alert" className="rounded-xl border px-4 py-2.5 text-[13px] font-bold" style={{ borderColor: "#9A6B00", color: "#9A6B00", background: "#FFF8E6" }}>
@@ -963,7 +956,7 @@ export function CourseForm({ slug }: { slug?: string }) {
             {a.save}
           </button>
           {saved && statusText && (
-            <p role="status" className="self-center text-sm font-bold" style={{ color: statusColor }}>{statusText}</p>
+            <p role="status" className="self-center text-sm font-bold" style={{ color: "var(--adm-err)" }}>{statusText}</p>
           )}
         </div>
         {saved && cloud === "fail" && (
