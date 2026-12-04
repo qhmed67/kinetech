@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  IconBook,
+  IconChevronUp,
+  IconClock,
+  IconPlus,
+  IconVideo,
+} from "@tabler/icons-react";
+import {
   courseExists,
   getLastStoreError,
   getRawCourse,
@@ -176,8 +183,7 @@ export function CourseForm({ slug }: { slug?: string }) {
   const [notified, setNotified] = useState<{ covered: number; total: number } | null>(null);
   // New-video titles this push detected (novel srcs). Null = not measured.
   const [freshCount, setFreshCount] = useState<number | null>(null);
-  // Notice step failed (save itself is green): exact reason, not silence.
-  const [noticeErr, setNoticeErr] = useState("");
+  const setNoticeErr = (_v: string) => {};
   const [saveTick, setSaveTick] = useState(0);
   // Dirty = admin typed something not yet saved. While pristine, the form
   // follows store updates (hydrates, other tabs) instead of showing stale
@@ -679,125 +685,145 @@ export function CourseForm({ slug }: { slug?: string }) {
           ? a.savedLocalOnly
           : a.saved;
 
-  // Live card preview (the same fields the catalog renders) so an admin
-  // sees the card before saving instead of after.
+  // Save failures must name their cause where the status sits, not only at
+  // the top of a page that scrolls away from the sticky bar.
+
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold" style={{ fontFamily: "var(--font-display)" }}>
-          {isNew ? a.addCourse : course.name[lt] || course.slug}
-        </h1>
-        <div className="flex items-center gap-3">
-          <a href="#/admin/courses" className="btn btn-secondary" style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}>
+    <div>
+      <p className="adm-crumb">{a.dashT} / {a.coursesT}</p>
+      <div className="adm-top">
+        <h1>{isNew ? a.addCourse : course.name[lt] || course.slug}</h1>
+        <div className="adm-acts">
+          <a href="#/admin/courses" className="adm-btn tx">
             {a.back}
           </a>
-          <button type="button" onClick={save} className="btn btn-primary" style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}>
+          <button type="button" onClick={save} className="adm-btn">
             {a.save}
           </button>
         </div>
       </div>
       {err && (
-        <p role="alert" className="text-sm font-bold" style={{ color: "#B3261E" }}>{err}</p>
-      )}
-      {saved && statusText && (
-        <p role="status" className="text-sm font-bold" style={{ color: "var(--adm-err)" }}>{statusText}</p>
-      )}
-      {saved && cloud === "ok" && noticeErr && (
-        <p role="alert" className="rounded-xl border px-4 py-2.5 text-[13px] font-bold" style={{ borderColor: "#9A6B00", color: "#9A6B00", background: "#FFF8E6" }}>
-          {lt === "ar" ? `التنبيه متحفظش: ${noticeErr}` : `Notices failed: ${noticeErr}`}
-        </p>
-      )}
-      {saved && cloud === "fail" && (
-        <div className="grid gap-2">
-          {cloudErr && (
-            <p role="alert" dir="ltr" className="rounded-xl border px-4 py-2.5 text-[13px] font-bold" style={{ borderColor: "#B3261E", color: "#B3261E", background: "#FDF0EF" }}>
-              {cloudErr}
-            </p>
-          )}
-          <button type="button" onClick={retryPush} className="btn btn-secondary self-start" style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}>
-            {lt === "ar" ? "إعادة المزامنة" : "Retry cloud sync"}
-          </button>
-        </div>
+        <p role="alert" className="adm-notice bad" style={{ marginBottom: 14 }}>{err}</p>
       )}
 
-      <Section title={a.secBasic}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={a.fName}>
-            <Text value={course.name[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("name", e.target.value)} />
-          </Field>
-          <Field label={a.fDur}>
-            <Text
-              type="number"
-              min={1}
-              dir="ltr"
-              value={parseInt(course.duration.en, 10) || ""}
-              placeholder="6"
-              onChange={(e) => {
-                const n = Math.max(1, parseInt(e.target.value, 10) || 0);
-                if (!n) {
-                  set({ duration: { en: "", ar: "" } });
-                  return;
-                }
-                set({
-                  duration: {
-                    en: n === 1 ? "1 week" : `${n} weeks`,
-                    ar: n === 1 ? "أسبوع" : n === 2 ? "أسبوعين" : `${n} أسابيع`,
-                  },
-                });
-              }}
-            />
-          </Field>
-          <Field label={a.fLessons}>
-            <Text value={course.lessons[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("lessons", e.target.value)} />
-          </Field>
-          <Field label={a.fSched}>
-            <Text
-              type="date"
-              min={new Date().toISOString().slice(0, 10)}
-              value={/^\d{4}-\d{2}-\d{2}$/.test(course.schedule[lt].trim()) ? course.schedule[lt].trim() : ""}
-              dir="ltr"
-              onChange={(e) => setL("schedule", e.target.value)}
-            />
-          </Field>
-        </div>
-        <Field label={a.fQuote}>
-          <Area value={course.quote[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("quote", e.target.value)} />
-        </Field>
-        <Field label={a.fPrice}>
-          <Text
-            value={course.price?.[lt] ?? ""}
-            dir={lt === "ar" ? "rtl" : "ltr"}
-            placeholder={a.fPricePh}
-            onChange={(e) => {
-              const v = e.target.value;
-              const cur = course.price ?? { en: "", ar: "" };
-              const next = { ...cur, [lt]: v };
-              set({ price: next.en.trim() || next.ar.trim() ? next : null });
-            }}
-          />
-        </Field>
-        <Field label={a.fTrack}>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={a.fTrack}>
-            {(["bac", "tech", "other"] as const).map((o) => (
-              <button
-                key={o}
-                type="button"
-                onClick={() => setTrack(o)}
-                aria-pressed={track === o}
-                className="rounded-full px-5 py-2 text-sm font-bold"
-                style={
-                  track === o
-                    ? { background: "var(--accent)", color: "#fff", fontFamily: "var(--font-display)" }
-                    : { background: "var(--surface)", color: "var(--muted)", fontFamily: "var(--font-display)" }
-                }
-              >
-                {o === "bac" ? a.trackBac : o === "tech" ? a.trackTech : a.trackOther}
-              </button>
-            ))}
-          </div>
-        </Field>
-      </Section>
+      <div className="adm-cols">
+        <div className="min-w-0">
+          <Section title={a.secBasic}>
+            <div className="adm-full">
+              <Field label={a.fName}>
+                <Text
+                  value={course.name[lt]}
+                  dir={lt === "ar" ? "rtl" : "ltr"}
+                  placeholder={lt === "ar" ? "مثال: دورة الـ Microcontroller من الصفر" : "e.g. Microcontroller from scratch"}
+                  aria-invalid={err !== null || undefined}
+                  onChange={(e) => setL("name", e.target.value)}
+                />
+              </Field>
+            </div>
+            <Field label={a.fDur} opt={lt === "ar" ? "بالأسابيع" : "in weeks"}>
+              <Text
+                type="number"
+                min={1}
+                dir="ltr"
+                value={parseInt(course.duration.en, 10) || ""}
+                placeholder="6"
+                onChange={(e) => {
+                  const n = Math.max(1, parseInt(e.target.value, 10) || 0);
+                  if (!n) {
+                    set({ duration: { en: "", ar: "" } });
+                    return;
+                  }
+                  set({
+                    duration: {
+                      en: n === 1 ? "1 week" : `${n} weeks`,
+                      ar: n === 1 ? "أسبوع" : n === 2 ? "أسبوعين" : `${n} أسابيع`,
+                    },
+                  });
+                }}
+              />
+            </Field>
+            <Field label={a.fSched}>
+              <Text
+                type="date"
+                min={new Date().toISOString().slice(0, 10)}
+                value={/^\d{4}-\d{2}-\d{2}$/.test(course.schedule[lt].trim()) ? course.schedule[lt].trim() : ""}
+                dir="ltr"
+                onChange={(e) => setL("schedule", e.target.value)}
+              />
+            </Field>
+            <div className="adm-full">
+              <Field label={a.fLessons}>
+                <Text value={course.lessons[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("lessons", e.target.value)} />
+              </Field>
+            </div>
+            <div className="adm-full">
+              <Field label={a.fQuote}>
+                <Area
+                  value={course.quote[lt]}
+                  dir={lt === "ar" ? "rtl" : "ltr"}
+                  placeholder={lt === "ar" ? "جملتين عن اللي هيتعلمه الطالب" : "Two lines on what the student learns"}
+                  onChange={(e) => setL("quote", e.target.value)}
+                />
+              </Field>
+            </div>
+            <div className="adm-full">
+              <Field label={a.fPrice}>
+                <Text
+                  value={course.price?.[lt] ?? ""}
+                  dir={lt === "ar" ? "rtl" : "ltr"}
+                  placeholder={a.fPricePh}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    const cur = course.price ?? { en: "", ar: "" };
+                    const next = { ...cur, [lt]: v };
+                    set({ price: next.en.trim() || next.ar.trim() ? next : null });
+                  }}
+                />
+              </Field>
+            </div>
+            <Field label={a.fDesig}>
+              <Text
+                value={course.designation[lt]}
+                dir={lt === "ar" ? "rtl" : "ltr"}
+                placeholder={lt === "ar" ? "مثال: برمجة المتحكمات" : "e.g. Microcontroller programming"}
+                onChange={(e) => setL("designation", e.target.value)}
+              />
+            </Field>
+            <div>
+              <span className="adm-lb">{a.fLevel}</span>
+              <Text value={course.level[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("level", e.target.value)} />
+            </div>
+            <div>
+              <span className="adm-lb">{a.fSeats}</span>
+              <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-2">
+                <Text value={course.seats[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("seats", e.target.value)} />
+                <Text
+                  type="number"
+                  min={0}
+                  dir="ltr"
+                  aria-label={a.fSeatsN}
+                  value={course.seatsN}
+                  onChange={(e) => set({ seatsN: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                />
+              </div>
+            </div>
+            <Field label={a.fCta}>
+              <Text value={course.cta[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("cta", e.target.value)} />
+            </Field>
+            <div className="adm-full">
+              <span className="adm-lb">{a.fTrack}</span>
+              <div className="adm-seg" role="group" aria-label={a.fTrack}>
+                {(["bac", "tech", "other"] as const).map((o) => (
+                  <button key={o} type="button" onClick={() => setTrack(o)} aria-pressed={track === o} className="adm-chip">
+                    {o === "bac" ? a.trackBac : o === "tech" ? a.trackTech : a.trackOther}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Section>
 
+        </div>
+      </div>
       <Section title={a.secMedia}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={a.fInsName}>
