@@ -175,6 +175,7 @@ export function Courses() {
                 <motion.article
                   key={course.slug}
                   layoutId={`cat-card-${i}-${uid}`}
+                  layout="position"
                   onClick={(e) => openCard(e, i)}
                   className="catpage-card"
                 >
