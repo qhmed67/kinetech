@@ -592,16 +592,27 @@ export async function pushCourseToDb(course: StoreCourse): Promise<boolean> {
     );
     const linkedId = ((existing ?? []) as unknown as Array<{ instructor_id: string | null }>)[0]?.instructor_id ?? null;
     if (linkedId) {
-      await must(sb.from("instructors").update(insFields).eq("id", linkedId), "instructors");
+      await must(sb.from("instructors").update(insFields).eq("id", linkedId).select("id"), "instructors");
       instructorId = linkedId;
-    } else if (insEn) {
+    } else {
+      // The admin form is language-scoped: an Arabic-only name leaves insEn
+      // empty, and gating on it dropped the link so every save re-wrote
+      // instructor_id = null and the typed name never reached the row.
+      // PostgREST `or` needs a filter per name; quoting keeps commas and
+      // spaces inside a name from splitting the expression.
+      const nameFilter = [
+        insEn ? `name_en.eq."${insEn}"` : "",
+        insAr ? `name_ar.eq."${insAr}"` : "",
+      ]
+        .filter(Boolean)
+        .join(",");
       const found = await must(
-        sb.from("instructors").select("id").eq("name_en", insEn).limit(1),
+        sb.from("instructors").select("id").or(nameFilter).limit(1),
         "instructors",
       );
       const f = ((found ?? []) as unknown as Array<{ id: string }>)[0];
       if (f) {
-        await must(sb.from("instructors").update(insFields).eq("id", f.id), "instructors");
+        await must(sb.from("instructors").update(insFields).eq("id", f.id).select("id"), "instructors");
         instructorId = f.id;
       } else {
         const created = await must(
