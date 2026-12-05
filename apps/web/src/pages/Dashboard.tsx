@@ -761,9 +761,9 @@ export function Dashboard({
                   ) : (
                     <ul className="mt-3 grid gap-2">
                       {sessions.map((s) => (
-                        <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl p-3 text-sm" style={{ background: "var(--surface)" }}>
-                          <span className="font-bold">{s.title}</span>
-                          <span className="flex-none text-sm" style={{ color: "var(--muted)" }}>{fmtDate(s.date)} · <span dir="ltr" style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>{fmtTime(s.date)}</span></span>
+                        <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl p-3 text-sm" style={{ background: "var(--surface)" }}>
+                          <span className="min-w-0 flex-1 font-bold break-words">{s.title}</span>
+                          <span className="min-w-0 text-sm" style={{ color: "var(--muted)" }}>{fmtDate(s.date)} · <span dir="ltr" style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>{fmtTime(s.date)}</span></span>
                         </li>
                       ))}
                     </ul>

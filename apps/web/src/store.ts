@@ -51,7 +51,7 @@ export type StoreCourse = {
   priceCents?: number | null;
   photoCard: string;
   photoDetail: string;
-  instructor: { name: LText; spec: LText; bio: LText };
+  instructor: { name: LText; spec: LText; bio: LText; photo: string };
   outcomes: { en: string[]; ar: string[] };
   modules: { en: Module[]; ar: Module[] };
   /** Section headers per module index ("Month 1", units…). Empty = ungrouped. */
@@ -163,6 +163,7 @@ function seed(): ContentStore {
         name: { en: e.instructor.name, ar: a.instructor.name },
         spec: { en: e.instructor.spec, ar: a.instructor.spec },
         bio: { en: e.instructor.bio, ar: a.instructor.bio },
+        photo: "",
       },
       outcomes: { en: [...e.outcomes], ar: [...a.outcomes] },
       modules: {
@@ -406,7 +407,7 @@ export type CourseView = {
   priceCents: number | null;
   photoCard: string;
   photoDetail: string;
-  instructor: { name: string; spec: string; bio: string };
+  instructor: { name: string; spec: string; bio: string; photo: string };
   outcomes: string[];
   modules: Module[];
   /** Section header per module index (same order as modules). "" = ungrouped. */
@@ -483,6 +484,7 @@ export function viewCourse(c: StoreCourse, lang: Lang): CourseView {
       name: pick(c.instructor.name),
       spec: pick(c.instructor.spec),
       bio: pick(c.instructor.bio),
+      photo: c.instructor.photo ?? "",
     },
     outcomes: pickList(c.outcomes),
     modules: picked.mods,

@@ -74,7 +74,7 @@ type DbCourseRow = {
   price_cents: number | null; photo_card_url: string | null; photo_detail_url: string | null;
   instructors: {
     name_en: string; name_ar: string; spec_en: string | null; spec_ar: string | null;
-    bio_en: string | null; bio_ar: string | null;
+    bio_en: string | null; bio_ar: string | null; photo_url: string | null;
   } | null;
   course_translations: Array<{
     lang: string; name: string; designation: string | null; quote: string | null;
@@ -105,7 +105,7 @@ export async function hydrateStoreFromDb(opts: { force?: boolean } = {}): Promis
     const fetchAll = (withSections: boolean) => Promise.all([
       sig(sb.from("courses").select(
         "id,slug,cat,is_bac,seats_n,price_cents,photo_card_url,photo_detail_url," +
-          "instructors(name_en,name_ar,spec_en,spec_ar,bio_en,bio_ar)," +
+          "instructors(name_en,name_ar,spec_en,spec_ar,bio_en,bio_ar,photo_url)," +
           "course_translations(lang,name,designation,quote,duration,lessons,schedule,level,seats_label,cta_label,outcomes)",
       ), signal),
       sig(sb.from("modules").select(
@@ -214,6 +214,7 @@ export async function hydrateStoreFromDb(opts: { force?: boolean } = {}): Promis
         name: { en: ins?.name_en ?? "", ar: ins?.name_ar ?? "" },
         spec: { en: ins?.spec_en ?? "", ar: ins?.spec_ar ?? "" },
         bio: { en: ins?.bio_en ?? "", ar: ins?.bio_ar ?? "" },
+        photo: ins?.photo_url ?? "",
       },
       outcomes: {
         en: tr(c.course_translations, "en")?.outcomes ?? tr(c.course_translations, "ar")?.outcomes ?? [],
@@ -569,28 +570,46 @@ export async function pushCourseToDb(course: StoreCourse): Promise<boolean> {
   if (!sb) throw new Error("supabase-not-configured");
   lastFresh = [];
   const insEn = course.instructor.name.en.trim();
+  const insAr = course.instructor.name.ar.trim();
+  const photoUrl = toDirectImageUrl(course.instructor.photo) || null;
+  const insFields = {
+    name_en: insEn || insAr,
+    name_ar: insAr || insEn,
+    spec_en: course.instructor.spec.en || null,
+    spec_ar: course.instructor.spec.ar || null,
+    bio_en: course.instructor.bio.en || null,
+    bio_ar: course.instructor.bio.ar || null,
+    photo_url: photoUrl,
+  };
   let instructorId: string | null = null;
-  if (insEn) {
-    const found = await must(
-      sb.from("instructors").select("id").eq("name_en", insEn).limit(1),
-      "instructors",
+  if (insEn || insAr) {
+    // The row this course already points at is the one to edit: matching by
+    // name instead would clone a new instructor on every rename and leave
+    // the old name showing on the course.
+    const existing = await must(
+      sb.from("courses").select("instructor_id").eq("slug", course.slug).limit(1),
+      "courses",
     );
-    const f = ((found ?? []) as unknown as Array<{ id: string }>)[0];
-    if (f) {
-      instructorId = f.id;
-    } else {
-      const created = await must(
-        sb.from("instructors").insert({
-          name_en: insEn,
-          name_ar: course.instructor.name.ar || insEn,
-          spec_en: course.instructor.spec.en || null,
-          spec_ar: course.instructor.spec.ar || null,
-          bio_en: course.instructor.bio.en || null,
-          bio_ar: course.instructor.bio.ar || null,
-        }).select("id").single(),
+    const linkedId = ((existing ?? []) as unknown as Array<{ instructor_id: string | null }>)[0]?.instructor_id ?? null;
+    if (linkedId) {
+      await must(sb.from("instructors").update(insFields).eq("id", linkedId), "instructors");
+      instructorId = linkedId;
+    } else if (insEn) {
+      const found = await must(
+        sb.from("instructors").select("id").eq("name_en", insEn).limit(1),
         "instructors",
       );
-      instructorId = (created as unknown as { id: string } | null)?.id ?? null;
+      const f = ((found ?? []) as unknown as Array<{ id: string }>)[0];
+      if (f) {
+        await must(sb.from("instructors").update(insFields).eq("id", f.id), "instructors");
+        instructorId = f.id;
+      } else {
+        const created = await must(
+          sb.from("instructors").insert(insFields).select("id").single(),
+          "instructors",
+        );
+        instructorId = (created as unknown as { id: string } | null)?.id ?? null;
+      }
     }
   }
   const c = await must(sb.from("courses").upsert({

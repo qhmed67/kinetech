@@ -44,7 +44,7 @@ function blank(): StoreCourse {
     price: null,
     photoCard: "",
     photoDetail: "",
-    instructor: { name: { ...lt }, spec: { ...lt }, bio: { ...lt } },
+    instructor: { name: { ...lt }, spec: { ...lt }, bio: { ...lt }, photo: "" },
     outcomes: { en: [], ar: [] },
     modules: { en: [{ t: "", d: "" }], ar: [{ t: "", d: "" }] },
     sections: { en: [""], ar: [""] },
@@ -329,7 +329,7 @@ export function CourseForm({ slug }: { slug?: string }) {
     setFreshCount(null);
     dirtyRef.current = true;
   };
-  const setL = (key: "name" | "quote" | "duration" | "lessons" | "schedule" | "designation" | "cta" | "level" | "seats", v: string) =>
+  const setL = (key: "name" | "quote" | "duration" | "lessons" | "schedule" | "designation" | "cta" | "level", v: string) =>
     set({ [key]: { ...course[key], [lt]: v } } as Partial<StoreCourse>);
 
   const track: TrackOpt = course.bac ? "bac" : course.cat === "other" ? "other" : "tech";
@@ -814,20 +814,6 @@ export function CourseForm({ slug }: { slug?: string }) {
               <span className="adm-lb">{a.fLevel}</span>
               <Text value={course.level[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("level", e.target.value)} />
             </div>
-            <div>
-              <span className="adm-lb">{a.fSeats}</span>
-              <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-2">
-                <Text value={course.seats[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("seats", e.target.value)} />
-                <Text
-                  type="number"
-                  min={0}
-                  dir="ltr"
-                  aria-label={a.fSeatsN}
-                  value={course.seatsN}
-                  onChange={(e) => set({ seatsN: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-                />
-              </div>
-            </div>
             <Field label={a.fCta}>
               <Text value={course.cta[lt]} dir={lt === "ar" ? "rtl" : "ltr"} onChange={(e) => setL("cta", e.target.value)} />
             </Field>
@@ -870,6 +856,14 @@ export function CourseForm({ slug }: { slug?: string }) {
             </div>
             <div className="adm-full">
               <ImageUrlField label={a.fPhotoDetail} value={course.photoDetail} onChange={(v) => set({ photoDetail: v })} />
+            </div>
+            <div className="adm-full">
+              <ImageUrlField
+                label={a.fInsPhoto}
+                value={course.instructor.photo}
+                hint={lt === "ar" ? "صورة المدرب اللي بتظهر في صفحة الكورس. لازم الرابط يكون مشاركة عامة." : "The instructor photo on the course page — the link must be public."}
+                onChange={(v) => set({ instructor: { ...course.instructor, photo: v } })}
+              />
             </div>
             <div className="adm-full">
               <Field label={a.fInsBio}>

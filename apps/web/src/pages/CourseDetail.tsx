@@ -336,17 +336,25 @@ export function CourseDetail({ slug }: { slug: string }) {
                 {d.instructor}
               </p>
               <div className="mt-4 flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid h-14 w-14 flex-none place-items-center rounded-full text-lg font-bold"
-                  style={{
-                    background: "var(--kt-deep)",
-                    color: "#fff",
-                    fontFamily: "var(--font-display)",
-                  }}
-                >
-                  {course.instructor.name.replace(/^(ENG\/|م\/)\s*/, "").trim().charAt(0)}
-                </span>
+                {course.instructor.photo ? (
+                  <SafeImg
+                    src={course.instructor.photo}
+                    alt={course.instructor.name}
+                    className="h-14 w-14 flex-none rounded-full object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="grid h-14 w-14 flex-none place-items-center rounded-full text-lg font-bold"
+                    style={{
+                      background: "var(--kt-deep)",
+                      color: "#fff",
+                      fontFamily: "var(--font-display)",
+                    }}
+                  >
+                    {course.instructor.name.replace(/^(ENG\/|م\/)\s*/, "").trim().charAt(0)}
+                  </span>
+                )}
                 <div className="min-w-0">
                   <p className="font-bold" style={{ fontFamily: "var(--font-display)" }}>
                     {course.instructor.name}
