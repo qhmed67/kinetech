@@ -438,7 +438,9 @@ export function UsersManager() {
       after?.(out);
       await refresh(found?.id ?? "", kind, term);
     } catch (ex) {
-      setErr(ex instanceof Error ? ex.message : "error");
+      // A bare driver string ("permission denied", "duplicate key value")
+      // tells the admin nothing about which button failed.
+      setErr(u.revokeFailed + (ex instanceof Error ? ex.message : String(ex)));
     }
   };
 

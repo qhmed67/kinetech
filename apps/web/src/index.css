@@ -484,13 +484,10 @@ html[dir="rtl"] .catpage-suggest h2{letter-spacing:0}
 .adm-hb.t{background:var(--adm-pc);color:var(--adm-on-pc);font-weight:700}
 .adm-hb.t:hover{background:var(--adm-pc2)}
 .adm-hb:hover{background:var(--adm-c2)}
-/* The grid places some children out of source order, so a zero gap alone
-   would let the rail overlap the content in RTL. In LTR the rail is pushed
-   28px further left and the column widened to match, keeping the reading
-   width the same. */
-.adm-shell{display:grid;grid-template-columns:260px minmax(0,1fr);gap:8px;max-width:1360px;margin:0 auto;padding:16px 20px 0}
-html[dir="ltr"] .adm-shell{grid-template-columns:288px minmax(0,1fr);gap:0;padding-inline-start:0}
-html[dir="ltr"] .adm-nav{margin-inline-start:20px}
+/* The grid places some children out of source order, so the gap is what keeps
+   the rail off the cards — a zero gap overlapped them in RTL. The rail is a
+   separate panel: it needs air on both sides, not a flush edge. */
+.adm-shell{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;max-width:1400px;margin:0 auto;padding:16px 24px 0}
 .adm-nav{position:sticky;top:84px;align-self:start;background:#fff;border:1px solid var(--adm-c2);border-radius:24px;padding:10px;display:flex;flex-direction:column;gap:2px}
 .adm-nav-h{padding:10px 14px 12px;font-size:.7rem;letter-spacing:.06em;color:var(--adm-mute);line-height:1.5;font-family:var(--font-mono)}
 .adm-nav-h b{display:block;font-family:var(--font-display);letter-spacing:0;font-size:.98rem;color:var(--adm-ink)}
@@ -593,9 +590,7 @@ textarea.adm-input{height:auto;min-height:96px;padding:12px 16px;resize:vertical
 .adm-sub p{margin:4px 0 0;font-size:.82rem;color:var(--adm-mute);line-height:1.6}
 @media (max-width:1100px){.adm-cols{grid-template-columns:1fr}.adm-pv{display:none}}
 @media (max-width:860px){
-.adm-shell,html[dir="ltr"] .adm-shell{grid-template-columns:1fr;padding:0 14px}
-/* The rail turns into a scroll strip here; the desktop nudge would clip it. */
-.adm-nav,html[dir="ltr"] .adm-nav{margin-inline-start:0}
+.adm-shell{grid-template-columns:1fr;padding:0 14px}
 .adm-nav{position:static;flex-direction:row;overflow-x:auto;padding:8px;border-radius:18px;gap:6px;scrollbar-width:none}
 .adm-nav a{flex:none;height:40px;padding:0 14px;gap:8px}
 .adm-nav-h,.adm-nav hr{display:none}

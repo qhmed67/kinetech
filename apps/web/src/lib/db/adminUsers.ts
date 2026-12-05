@@ -144,12 +144,15 @@ export async function revokeEnrollment(userId: string, courseSlug: string): Prom
     "video-lookup",
   );
   const ids = ((vids ?? []) as unknown as Array<{ id: string }>).map((v) => v.id);
+  // Both wipes go through security-definer RPCs: exam_results and video_views
+  // have direct writes revoked from authenticated, so a client delete is
+  // refused no matter how admin the caller is.
   const ops: Array<Promise<unknown>> = [
     (async () => sb.rpc("admin_revoke_course_data", { p_user: userId, p_course: courseId }))(),
   ];
   if (ids.length > 0) {
     ops.push(
-      (async () => sb.from("exam_results").delete().eq("user_id", userId).in("video_id", ids))(),
+      (async () => sb.rpc("admin_revoke_exam_data", { p_user: userId, p_course: courseId }))(),
     );
   }
   // Stale lesson notices must not outlive the grant (sessions widget only —
