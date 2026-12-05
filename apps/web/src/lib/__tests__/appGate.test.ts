@@ -90,6 +90,7 @@ describe("fetchAppGate", () => {
             force_update: true,
             message_ar: "حدّث",
             message_en: "Update",
+            download_url: "https://example.com/app.apk",
           },
         }),
       }),
@@ -101,6 +102,7 @@ describe("fetchAppGate", () => {
       force_update: true,
       message_ar: "حدّث",
       message_en: "Update",
+      download_url: "https://example.com/app.apk",
     });
     vi.unstubAllGlobals();
   });
