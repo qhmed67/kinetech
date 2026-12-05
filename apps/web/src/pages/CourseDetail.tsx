@@ -4,6 +4,7 @@ import { SafeImg } from "../components/SafeImg";
 import { useLang } from "../components/lang";
 import { getUser } from "../auth";
 import { isSupabaseConfigured } from "../lib/db/env";
+import { useAccessGate } from "../hooks/useAccessGate";
 
 type Seats = { taken: number; cap: number | null };
 
@@ -84,8 +85,15 @@ export function CourseDetail({ slug }: { slug: string }) {
   // A request already in flight is as final as a granted seat: the server
   // answers a second one with 409, so the CTA shows the ticket instead.
   const requested = booking?.live === true;
-  const closed = enrolled || requested || full;
-  const closedLabel = enrolled ? d.enrolledBtn : requested ? d.requestedBtn : d.fullBtn;
+  // The local mirror is written by this browser and can lag behind a grant or
+  // arrive on a device that never saw one, so the CTA follows the server.
+  // Until it answers the button is disabled — the window where a fast click
+  // used to book a course the student already owned.
+  const access = useAccessGate(slug);
+  const held = access.state.kind === "enrolled";
+  const waiting = access.state.kind === "unknown" && !enrolled && !requested && !full;
+  const closed = enrolled || held || requested || full || waiting;
+  const closedLabel = enrolled || held ? d.enrolledBtn : requested ? d.requestedBtn : waiting ? d.checkingBtn : d.fullBtn;
   const topRef = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);
 
@@ -216,6 +224,14 @@ export function CourseDetail({ slug }: { slug: string }) {
                     {t.orders.revoke}
                   </a>
                 </span>
+              ) : enrolled || held ? (
+                <a
+                  href={`#/courses/${course.slug}/watch`}
+                  className="btn btn-primary w-full sm:w-auto"
+                  style={{ padding: "14px 40px", fontSize: 16 }}
+                >
+                  {d.enrolledBtn}
+                </a>
               ) : closed ? (
                 <button
                   type="button"
@@ -408,6 +424,15 @@ export function CourseDetail({ slug }: { slug: string }) {
               style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
             >
               {d.requestedBtn}
+            </a>
+          ) : enrolled || held ? (
+            <a
+              href={`#/courses/${course.slug}/watch`}
+              tabIndex={past ? 0 : -1}
+              className="btn btn-primary flex-none"
+              style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
+            >
+              {d.enrolledBtn}
             </a>
           ) : closed ? (
             <button

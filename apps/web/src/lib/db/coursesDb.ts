@@ -121,7 +121,7 @@ export async function getCourseDb(slug: string, lang: Lang): Promise<CourseDetai
   };
 }
 
-async function courseIdBySlug(slug: string): Promise<string | null> {
+export async function courseIdBySlug(slug: string): Promise<string | null> {
   const sb = supabase();
   if (!sb) return null;
   const { data } = await sb.from("courses").select("id").eq("slug", slug).single();

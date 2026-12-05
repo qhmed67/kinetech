@@ -10,6 +10,7 @@ import { useLang } from "../components/lang";
 import { getCourse, useContent } from "../store";
 import type { KtUser } from "../auth";
 import { createOrderApi, type OrderApiError } from "../lib/db/ordersDb";
+import { useAccessGate } from "../hooks/useAccessGate";
 import {
   formatOrderPrice,
   formatWhatsapp,
@@ -58,6 +59,12 @@ export function Checkout({
     if (ready && !user) window.location.replace(signInHref);
   }, [ready, signInHref, user]);
 
+  // Booking is gated on the server, not on the CTA: anyone who types
+  // #/checkout/<slug> or keeps a stale tab lands here and is told the truth
+  // instead of filling a form that the API would refuse.
+  const gate = useAccessGate(slug);
+  const blocked = gate.state.kind === "enrolled" || gate.state.kind === "requested";
+
   if (!ready || !course) {
     return (
       <main id="content" className="section" style={{ background: "var(--surface)", paddingTop: 28 }}>
@@ -83,6 +90,31 @@ export function Checkout({
     );
   }
 
+  // Checked after the sign-in branch but before the WhatsApp fallback: an
+  // unpriced course never renders the form, so gating only in the form would
+  // let a held course slip through to a WhatsApp request.
+  if (blocked) {
+    const held = gate.state.kind === "enrolled";
+    const code = gate.state.kind === "requested" ? gate.state.code : null;
+    return (
+      <main id="content" className="section" style={{ background: "var(--surface)", paddingTop: 28 }}>
+        <div className="kt-wrap max-w-[560px]">
+          <div className="border bg-white p-7 text-center" style={{ borderColor: "var(--kt-line)" }} role="status">
+            <h1 className="text-[24px] font-bold leading-snug">{held ? o.alreadyEnrolledT : o.alreadyRequestedT}</h1>
+            <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+              {held ? o.alreadyEnrolledD : o.alreadyRequestedD}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <a className="btn btn-primary" href={held ? `#/courses/${slug}` : `#/orders/${code}`}>
+                {held ? o.openCourse : o.viewTicket}
+              </a>
+              <a className="btn btn-secondary" href="#/orders">{o.myOrders}</a>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
   if (user.banned) {
     return (
       <main id="content" className="section" style={{ background: "var(--surface)", paddingTop: 28 }}>
@@ -194,6 +226,7 @@ export function Checkout({
       </span>
     );
   };
+
 
   return (
     <main id="content" className="section" style={{ background: "var(--surface)", paddingTop: 22 }}>

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useOutsideClick } from "@/hooks/use-outside-click";
+import { useAccessGate } from "@/hooks/useAccessGate";
 import { listCourses, useContent } from "../store";
 import { useLang } from "./lang";
 import { AnimImg } from "./SafeImg";
@@ -12,6 +13,8 @@ export function Academy() {
   const courses = useMemo(() => listCourses(lang), [lang, v]);
   const [focused, setFocused] = useState<number | null>(null);
   const [active, setActive] = useState<number | null>(null);
+  // The open card decides the CTA; the other cards are covered by the modal.
+  const gate = useAccessGate(courses[active ?? 0]?.slug ?? "");
   const modalRef = useRef<HTMLDivElement>(null);
   const uid = useId();
   const trackRef = useRef<HTMLDivElement>(null);
@@ -200,10 +203,13 @@ export function Academy() {
                     {c.quote}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-4">
+                    {/* A dimmed preview card is not clickable anyway; its
+                        CTA only reopens the modal, so the gate lives there. */}
                     <a
                       href={`#/checkout/${c.slug}`}
                       className="btn btn-primary self-start"
                       draggable={false}
+                      tabIndex={dimmed ? -1 : undefined}
                     >
                       {t.orders.checkoutTitle}
                     </a>
@@ -307,9 +313,23 @@ export function Academy() {
                 >
                   {courses[active]?.quote ?? ""}
                 </p>
-                <a href={`#/checkout/${courses[active]?.slug ?? ""}`} className="btn btn-primary mt-5 w-full">
-                  {t.orders.checkoutTitle}
-                </a>
+                {gate.state.kind === "unknown" ? (
+                  <span className="btn btn-primary mt-5 w-full cursor-progress opacity-60" aria-disabled="true">
+                    {t.detail.checkingBtn}
+                  </span>
+                ) : gate.state.kind === "enrolled" ? (
+                  <a href={`#/courses/${courses[active]?.slug ?? ""}`} className="btn btn-primary mt-5 w-full">
+                    {t.detail.enrolledBtn}
+                  </a>
+                ) : gate.state.kind === "requested" ? (
+                  <a href={`#/orders/${gate.state.code}`} className="btn btn-primary mt-5 w-full">
+                    {t.detail.requestedBtn}
+                  </a>
+                ) : (
+                  <a href={`#/checkout/${courses[active]?.slug ?? ""}`} className="btn btn-primary mt-5 w-full">
+                    {t.orders.checkoutTitle}
+                  </a>
+                )}
                 <a
                   href={`#/courses/${courses[active]?.slug ?? ""}`}
                   className="mt-3 block text-center text-sm font-bold"
