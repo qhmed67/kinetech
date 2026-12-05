@@ -316,7 +316,10 @@ export function CourseForm({ slug }: { slug?: string }) {
       ...(fresh.videos[i] ?? course.videos[i] ?? { src: "", mins: 10, assign: "", exam: "" }),
       src: course.videos[i]?.src ?? fresh.videos[i]?.src ?? "",
     }));
-    setCourse({ ...fresh, videos });
+    // The instructor block is edit-only on this form and the saved copy lags
+    // it, so following server truth here discarded freshly typed names and
+    // photos before save could read them.
+    setCourse({ ...fresh, instructor: course.instructor, videos });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeVersion, slug, course]);
 
