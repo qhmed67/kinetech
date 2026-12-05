@@ -77,6 +77,9 @@ export function AppUpdateRequired({ forced, detail, onDismiss }: AppUpdateRequir
   const body = lang === "ar" ? ar || t.appUpdate.body : en || t.appUpdate.body;
   const minVersion =
     gate?.min_supported_version?.trim() || detail?.minSupportedVersion?.trim() || "";
+  // A configured link replaces the store buttons entirely: with no store
+  // listing, the Play/App Store buttons would send students to a dead page.
+  const downloadUrl = gate?.download_url?.trim() ?? "";
 
   return (
     <div
@@ -126,24 +129,38 @@ export function AppUpdateRequired({ forced, detail, onDismiss }: AppUpdateRequir
         </p>
 
         <div className="flex flex-wrap gap-3" style={{ justifyContent: "center" }}>
-          <a
-            className="rounded-full px-5 py-2.5 text-sm font-bold"
-            style={{ background: "var(--accent)", color: "#fff", border: "1px solid var(--accent)" }}
-            href="https://play.google.com/store/apps/details?id=com.kinetech.mobile"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t.appUpdate.store}
-          </a>
-          <a
-            className="rounded-full border px-5 py-2.5 text-sm font-bold"
-            style={{ background: "#fff", color: "var(--muted)", borderColor: "var(--border)" }}
-            href="https://apps.apple.com/app/id0000000000"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t.appUpdate.storeIos}
-          </a>
+          {downloadUrl !== "" ? (
+            <a
+              className="rounded-full px-5 py-2.5 text-sm font-bold"
+              style={{ background: "var(--accent)", color: "#fff", border: "1px solid var(--accent)" }}
+              href={downloadUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t.appUpdate.download}
+            </a>
+          ) : (
+            <>
+              <a
+                className="rounded-full px-5 py-2.5 text-sm font-bold"
+                style={{ background: "var(--accent)", color: "#fff", border: "1px solid var(--accent)" }}
+                href="https://play.google.com/store/apps/details?id=com.kinetech.mobile"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t.appUpdate.store}
+              </a>
+              <a
+                className="rounded-full border px-5 py-2.5 text-sm font-bold"
+                style={{ background: "#fff", color: "var(--muted)", borderColor: "var(--border)" }}
+                href="https://apps.apple.com/app/id0000000000"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t.appUpdate.storeIos}
+              </a>
+            </>
+          )}
         </div>
 
         {onDismiss && (

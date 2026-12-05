@@ -780,6 +780,8 @@ const en = {
       gateMessageAr: "Custom message (Arabic)",
       gateMessageEn: "Custom message (English)",
       gateMessageHint: "Optional. Shown on the update screen instead of the default text.",
+      gateDownloadUrl: "Download link",
+      gateDownloadUrlHint: "Optional. Where the update screen sends students — your APK link or a release page. Must start with https://. Empty shows the default Google Play button.",
       gateSubmit: "Save version gate",
       gateConfirm: "Save the native version gate?",
       gateFailSafe: "Fail-safe: if the gate row is missing or unreadable, nothing is blocked.",
@@ -1040,6 +1042,7 @@ const en = {
     ctaBody: "Open the app store or Google Play, update KineTech, then reopen the app. Your account and progress are untouched.",
     store: "Update on Google Play",
     storeIos: "Update on the App Store",
+    download: "Download the update",
     unknownVersion: "unknown",
   },
   contactPage: {
@@ -1884,6 +1887,8 @@ const ar: Strings = {
       gateMessageAr: "رسالة مخصصة (عربي)",
       gateMessageEn: "رسالة مخصصة (إنجليزي)",
       gateMessageHint: "اختياري. بتظهر على شاشة التحديث بدل النص الافتراضي.",
+      gateDownloadUrl: "لينك التحميل",
+      gateDownloadUrlHint: "اختياري. هو اللي شاشة التحديث هتوّدي عليه الطالب — لينك الـ APK أو صفحة الإصدارات. لازم يبدأ بـ https://. لو فاضي هتظهر زرار Google Play الافتراضي.",
       gateSubmit: "احفظ بوابة الإصدار",
       gateConfirm: "تحفظ بوابة إصدار التطبيق؟",
       gateFailSafe: "وضع الأمان: إذا كان صف البوابة مفقودًا أو مش مقروء، مفيش حاجة بتتقفل.",
@@ -2144,6 +2149,7 @@ const ar: Strings = {
     ctaBody: "افتح متجر التطبيقات أو Google Play، حدّث كاين تك، وبعدين افتح التطبيق تاني. حسابك وتقدمك زي ما هما.",
     store: "حدّث من Google Play",
     storeIos: "حدّث من App Store",
+    download: "نزّل التحديث",
     unknownVersion: "غير معروف",
   },
   contactPage: {

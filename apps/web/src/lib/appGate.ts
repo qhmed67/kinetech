@@ -28,6 +28,8 @@ export type NativeGate = {
   force_update: boolean;
   message_ar: string;
   message_en: string;
+  /** Where the update screen sends the student. Empty = no download link. */
+  download_url: string;
 };
 
 export const DEFAULT_GATE: NativeGate = {
@@ -36,6 +38,7 @@ export const DEFAULT_GATE: NativeGate = {
   force_update: false,
   message_ar: "",
   message_en: "",
+  download_url: "",
 };
 
 /** Fired when a 426 / APP_001 answer arrives from /api/play. */
@@ -80,6 +83,7 @@ export async function fetchAppGate(): Promise<NativeGate | null> {
       force_update: typeof g.force_update === "boolean" ? g.force_update : DEFAULT_GATE.force_update,
       message_ar: typeof g.message_ar === "string" ? g.message_ar : DEFAULT_GATE.message_ar,
       message_en: typeof g.message_en === "string" ? g.message_en : DEFAULT_GATE.message_en,
+      download_url: typeof g.download_url === "string" ? g.download_url : DEFAULT_GATE.download_url,
     };
   } catch {
     return null;

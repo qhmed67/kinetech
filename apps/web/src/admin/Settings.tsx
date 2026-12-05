@@ -18,6 +18,7 @@ type GateSetting = {
   force_update: boolean;
   message_ar: string;
   message_en: string;
+  download_url: string;
   updated_at: string | null;
   updated_by: string | null;
   updated_by_name: string | null;
@@ -30,6 +31,7 @@ const EMPTY_GATE: GateSetting = {
   force_update: false,
   message_ar: "",
   message_en: "",
+  download_url: "",
   updated_at: null,
   updated_by: null,
   updated_by_name: null,
@@ -182,6 +184,7 @@ export function Settings() {
           force_update: value.force_update === true,
           message_ar: typeof value.message_ar === "string" ? value.message_ar : "",
           message_en: typeof value.message_en === "string" ? value.message_en : "",
+          download_url: typeof value.download_url === "string" ? value.download_url : "",
           updated_at: typeof body.updated_at === "string" ? body.updated_at : null,
           updated_by: typeof body.updated_by === "string" ? body.updated_by : null,
           updated_by_name: typeof body.updated_by_name === "string" ? body.updated_by_name : null,
@@ -322,6 +325,7 @@ export function Settings() {
             force_update: gate.force_update,
             message_ar: gate.message_ar,
             message_en: gate.message_en,
+            download_url: gate.download_url.trim(),
           },
         }),
       });
@@ -339,6 +343,7 @@ export function Settings() {
         force_update: value.force_update === true,
         message_ar: typeof value.message_ar === "string" ? value.message_ar : g.message_ar,
         message_en: typeof value.message_en === "string" ? value.message_en : g.message_en,
+        download_url: typeof value.download_url === "string" ? value.download_url : g.download_url,
         updated_at: typeof body.updated_at === "string" ? body.updated_at : null,
         updated_by: typeof body.updated_by === "string" ? body.updated_by : null,
         updated_by_name: typeof body.updated_by_name === "string" ? body.updated_by_name : null,
@@ -587,6 +592,22 @@ export function Settings() {
             />
           </label>
           <p className="text-sm" style={{ color: "var(--muted)" }}>{s.gateMessageHint}</p>
+
+          <label className="grid gap-1 text-sm font-bold">
+            {s.gateDownloadUrl}
+            <input
+              type="url"
+              dir="ltr"
+              inputMode="url"
+              placeholder="https://example.com/app.apk"
+              value={gate.download_url}
+              disabled={gateLoading || gateSaving}
+              onChange={(e) => setGate((g) => ({ ...g, download_url: e.target.value }))}
+              className="rounded-lg border px-3 py-2 text-sm font-normal"
+              style={{ borderColor: "var(--border)" }}
+            />
+          </label>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>{s.gateDownloadUrlHint}</p>
 
           <div className="flex flex-wrap items-center gap-3">
             <button

@@ -35,6 +35,8 @@ export type NativeGate = {
   force_update: boolean;
   message_ar: string;
   message_en: string;
+  /** Where the update screen sends the student. Empty = no store link. */
+  download_url: string;
 };
 
 const KEY = "native_gate";
@@ -46,6 +48,7 @@ const DEFAULT_GATE: NativeGate = {
   force_update: false,
   message_ar: "",
   message_en: "",
+  download_url: "",
 };
 
 const TTL_MS = 20_000;
@@ -78,7 +81,21 @@ function normalize(value: unknown): NativeGate {
     force_update: typeof value.force_update === "boolean" ? value.force_update : DEFAULT_GATE.force_update,
     message_ar: typeof value.message_ar === "string" ? value.message_ar : DEFAULT_GATE.message_ar,
     message_en: typeof value.message_en === "string" ? value.message_en : DEFAULT_GATE.message_en,
+    download_url: safeUrl(value.download_url),
   };
+}
+
+/** Only http(s) links may reach a student's screen, and never a javascript: one. */
+function safeUrl(value: unknown): string {
+  if (typeof value !== "string") return DEFAULT_GATE.download_url;
+  const trimmed = value.trim();
+  if (trimmed === "") return DEFAULT_GATE.download_url;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? trimmed : DEFAULT_GATE.download_url;
+  } catch {
+    return DEFAULT_GATE.download_url;
+  }
 }
 
 async function readGate(): Promise<NativeGate> {

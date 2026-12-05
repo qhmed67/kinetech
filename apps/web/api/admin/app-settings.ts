@@ -25,6 +25,8 @@ type NativeGate = {
   force_update: boolean;
   message_ar: string;
   message_en: string;
+  /** Where the update screen sends the student. Empty = default store links. */
+  download_url: string;
 };
 
 const DEFAULT_NATIVE_GATE: NativeGate = {
@@ -33,7 +35,21 @@ const DEFAULT_NATIVE_GATE: NativeGate = {
   force_update: false,
   message_ar: "",
   message_en: "",
+  download_url: "",
 };
+
+/** Only http(s) links may reach a student's screen, never a javascript: one. */
+function safeDownloadUrl(value: unknown): string {
+  if (typeof value !== "string") return DEFAULT_NATIVE_GATE.download_url;
+  const trimmed = value.trim();
+  if (trimmed === "") return DEFAULT_NATIVE_GATE.download_url;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? trimmed : DEFAULT_NATIVE_GATE.download_url;
+  } catch {
+    return DEFAULT_NATIVE_GATE.download_url;
+  }
+}
 
 /** Concurrent session / device limit. LOG-ONLY is the shipped default. */
 type SessionLimits = {
@@ -413,6 +429,7 @@ async function handle(req: ApiRequest, res: ApiResponse): Promise<unknown> {
       force_update: typeof raw.force_update === "boolean" ? raw.force_update : DEFAULT_NATIVE_GATE.force_update,
       message_ar: typeof raw.message_ar === "string" ? raw.message_ar : DEFAULT_NATIVE_GATE.message_ar,
       message_en: typeof raw.message_en === "string" ? raw.message_en : DEFAULT_NATIVE_GATE.message_en,
+      download_url: safeDownloadUrl(raw.download_url),
     };
     if (!isValidSemver(gate.min_supported_version)) return fail(res, "BAD_REQUEST", "invalid-semver");
     return writeSetting(gate, { gate_enabled: gate.gate_enabled, force_update: gate.force_update, min_supported_version: gate.min_supported_version });
