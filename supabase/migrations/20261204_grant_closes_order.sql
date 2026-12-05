@@ -7,29 +7,32 @@
 -- recorded in order_events so the admin timeline stays truthful.
 -- Security definer: enrollments accepts admin writes through RLS, but
 -- orders is service-role only.
--- The event row needs the status from before the update, so each order is
--- read under a row lock and then moved.
+-- The event row needs the status from before the update, so the rows are
+-- locked first and the move is derived from that snapshot. A row that is
+-- already 'completed' still matches the UPDATE without changing it, so the
+-- insert filters on the previous status instead of trusting the update.
 create or replace function close_order_on_grant()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
-declare
-  r record;
-  actor uuid := auth.uid();
 begin
-  for r in
+  with live as (
     select id, status from orders
      where user_id = new.user_id
        and course_id = new.course_id
        and status <> 'cancelled'
      for update
-  loop
-    update orders set status = 'completed', updated_at = now() where id = r.id;
-    insert into order_events (order_id, from_status, to_status, actor, actor_id)
-    values (r.id, r.status, 'completed', 'admin-grant', actor);
-  end loop;
+  ), moved as (
+    update orders o set status = 'completed', updated_at = now()
+      from live l where o.id = l.id
+    returning o.id
+  )
+  insert into order_events (order_id, from_status, to_status, actor, actor_id)
+  select l.id, l.status, 'completed', 'admin-grant', auth.uid()
+    from live l join moved m on m.id = l.id
+   where l.status <> 'completed';
   return new;
 end $$;
 
@@ -39,18 +42,18 @@ create trigger close_order_on_grant
   for each row execute function close_order_on_grant();
 
 -- Orders placed before this migration keep an open ticket while their course
--- is already granted. A scratch table, not a CTE: a data-modifying CTE
--- cannot see the rows another CTE wrote.
+-- is already granted. The trigger only fires on new grants, so reconcile once
+-- here; from_status stays null because the move is not tied to a live grant.
 create temp table _stale_orders on commit drop as
-select o.id, o.status from orders o
+select o.id from orders o
   join enrollments e on e.user_id = o.user_id and e.course_id = o.course_id
  where o.status <> 'cancelled';
 
 update orders set status = 'completed', updated_at = now()
  where id in (select id from _stale_orders);
 
-insert into order_events (order_id, from_status, to_status, actor, actor_id)
-select s.id, s.status, 'completed', 'admin-grant', null from _stale_orders s;
+insert into order_events (order_id, from_status, to_status, actor)
+select id, null, 'completed', 'admin-grant' from _stale_orders;
 
 -- ============ 2. admin revoke wipes exam work through one RPC ============
 -- 20261035 revoked delete on exam_results from authenticated, so the client
