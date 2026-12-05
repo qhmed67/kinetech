@@ -67,6 +67,36 @@ export async function createOrderApi(input: {
   return (await postOrder({ action: "create", ...input })) as CreateOrderResult;
 }
 
+export type CancelOrderResult =
+  | { ok: true; order: CourseOrder; status: OrderStatus; previous: OrderStatus; applied: boolean }
+  | OrderApiError;
+
+/// A student may close their own booking only while it is still waiting on
+/// them. Once the academy has confirmed, cancelling is a conversation with a
+/// human, not a button.
+export async function cancelOrderApi(code: string, lang: "ar" | "en"): Promise<CancelOrderResult> {
+  return (await postOrder({ action: "cancel", code, lang })) as CancelOrderResult;
+}
+
+/// The student's bookings for one course, newest first. Cancelled rows are
+/// kept: the course page needs them to tell "never booked" from "cancelled".
+export async function myOrdersForCourseDb(slug: string): Promise<CourseOrder[]> {
+  const client = supabase();
+  if (!client) return [];
+  const { data: session } = await client.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId) return [];
+  const { data, error } = await client
+    .from("orders")
+    .select(ORDER_COLUMNS)
+    .eq("user_id", userId)
+    .eq("course_slug", slug)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) throw error;
+  return (data ?? []) as CourseOrder[];
+}
+
 export async function updateOrderStatusApi(input: {
   code: string;
   status: OrderStatus;

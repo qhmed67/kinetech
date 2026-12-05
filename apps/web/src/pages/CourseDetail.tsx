@@ -4,6 +4,7 @@ import { SafeImg } from "../components/SafeImg";
 import { useLang } from "../components/lang";
 import { getUser } from "../auth";
 import { isSupabaseConfigured } from "../lib/db/env";
+import { useAccessGate } from "../hooks/useAccessGate";
 
 type Seats = { taken: number; cap: number | null };
 
@@ -21,6 +22,35 @@ function useSeats(slug: string): Seats | null {
     return () => { alive = false; };
   }, [slug]);
   return seats;
+}
+
+type Booking = { code: string; live: boolean };
+
+/** The student's own booking for this course: live (blocks a new one) or
+    cancelled (only a comfort note on the CTA). Null until it is known. */
+function useBooking(slug: string): Booking | null {
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [uid, setUid] = useState(() => getUser()?.email ?? null);
+  useEffect(() => {
+    const onUser = () => setUid(getUser()?.email ?? null);
+    window.addEventListener("kt-user", onUser);
+    return () => window.removeEventListener("kt-user", onUser);
+  }, []);
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let alive = true;
+    void import("../lib/db/ordersDb")
+      .then((m) => m.myOrdersForCourseDb(slug))
+      .then((rows) => {
+        if (!alive) return;
+        const live = rows.find((r) => r.status !== "cancelled") ?? null;
+        const pick = live ?? rows[0] ?? null;
+        setBooking(pick ? { code: pick.code, live: Boolean(live) } : null);
+      })
+      .catch(() => { if (alive) setBooking(null); });
+    return () => { alive = false; };
+  }, [slug, uid]);
+  return booking;
 }
 
 function FactIcon({ path }: { path: string }) {
@@ -51,8 +81,19 @@ export function CourseDetail({ slug }: { slug: string }) {
   // A full course is equally unbookable; only pass when seats are known to be
   // left, so an offline probe never opens a booking the server will refuse.
   const full = seats !== null && seats.cap !== null && seats.taken >= seats.cap;
-  const closed = enrolled || full;
-  const closedLabel = enrolled ? d.enrolledBtn : d.fullBtn;
+  const booking = useBooking(slug);
+  // A request already in flight is as final as a granted seat: the server
+  // answers a second one with 409, so the CTA shows the ticket instead.
+  const requested = booking?.live === true;
+  // The local mirror is written by this browser and can lag behind a grant or
+  // arrive on a device that never saw one, so the CTA follows the server.
+  // Until it answers the button is disabled — the window where a fast click
+  // used to book a course the student already owned.
+  const access = useAccessGate(slug);
+  const held = access.state.kind === "enrolled";
+  const waiting = access.state.kind === "unknown" && !enrolled && !requested && !full;
+  const closed = enrolled || held || requested || full || waiting;
+  const closedLabel = enrolled || held ? d.enrolledBtn : requested ? d.requestedBtn : waiting ? d.checkingBtn : d.fullBtn;
   const topRef = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);
 
@@ -165,7 +206,33 @@ export function CourseDetail({ slug }: { slug: string }) {
                   {price}
                 </p>
               </div>
-              {closed ? (
+              {requested ? (
+                <span className="grid gap-2">
+                  <a
+                    href={`#/orders/${booking?.code}`}
+                    data-ticket
+                    className="btn btn-primary w-full sm:w-auto"
+                    style={{ padding: "14px 40px", fontSize: 16 }}
+                  >
+                    {d.requestedBtn}
+                  </a>
+                  <a
+                    href={`#/orders/${booking?.code}`}
+                    className="text-[12.5px] font-bold underline decoration-dashed underline-offset-4"
+                    style={{ color: "var(--muted)" }}
+                  >
+                    {t.orders.revoke}
+                  </a>
+                </span>
+              ) : enrolled || held ? (
+                <a
+                  href={`#/courses/${course.slug}/watch`}
+                  className="btn btn-primary w-full sm:w-auto"
+                  style={{ padding: "14px 40px", fontSize: 16 }}
+                >
+                  {d.enrolledBtn}
+                </a>
+              ) : closed ? (
                 <button
                   type="button"
                   disabled
@@ -349,7 +416,25 @@ export function CourseDetail({ slug }: { slug: string }) {
               {price}
             </span>
           </p>
-          {enrolled ? (
+          {requested ? (
+            <a
+              href={`#/orders/${booking?.code}`}
+              tabIndex={past ? 0 : -1}
+              className="btn btn-primary flex-none"
+              style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
+            >
+              {d.requestedBtn}
+            </a>
+          ) : enrolled || held ? (
+            <a
+              href={`#/courses/${course.slug}/watch`}
+              tabIndex={past ? 0 : -1}
+              className="btn btn-primary flex-none"
+              style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
+            >
+              {d.enrolledBtn}
+            </a>
+          ) : closed ? (
             <button
               type="button"
               disabled

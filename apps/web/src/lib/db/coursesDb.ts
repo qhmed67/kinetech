@@ -121,7 +121,7 @@ export async function getCourseDb(slug: string, lang: Lang): Promise<CourseDetai
   };
 }
 
-async function courseIdBySlug(slug: string): Promise<string | null> {
+export async function courseIdBySlug(slug: string): Promise<string | null> {
   const sb = supabase();
   if (!sb) return null;
   const { data } = await sb.from("courses").select("id").eq("slug", slug).single();
@@ -142,4 +142,14 @@ export async function getCourseSeats(slug: string): Promise<{ taken: number; cap
   const row = data as unknown as { seats_n: number | null; orders: Array<{ count: number }> | null };
   const taken = row.orders?.[0]?.count ?? 0;
   return { taken, cap: row.seats_n ?? null };
+}
+
+/** Slug of the course a booking row points at, for memberships created by an
+    older schema that only kept the course id. */
+export async function courseSlugById(id: string): Promise<string | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("courses").select("slug").eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  return (data as { slug: string }).slug;
 }

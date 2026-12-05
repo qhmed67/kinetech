@@ -10,7 +10,41 @@ import { formatOrderPrice, supportWhatsappUrl } from "../lib/orders";
 import { listCourses, useContent } from "../store";
 import { useOutsideClick } from "@/hooks/use-outside-click";
 import { useLang } from "../components/lang";
+import { useOwnedSlugs } from "../hooks/useOwnedSlugs";
 import { AnimImg } from "../components/SafeImg";
+
+/** A card's booking button: the ticket when one exists, a wait while the
+    server has not answered yet, and the booking page only when it is free. */
+function CardBooking({ slug, owned }: { slug: string; owned: Record<string, string> | null }) {
+  const { t } = useLang();
+  if (!owned) {
+    return (
+      <span className="btn btn-primary catpage-book cursor-progress opacity-60" aria-disabled="true">
+        {t.detail.checkingBtn}
+      </span>
+    );
+  }
+  const held = owned[slug];
+  if (held === "enrolled") {
+    return (
+      <a href={`#/courses/${slug}`} className="btn btn-primary catpage-book">
+        {t.detail.enrolledBtn}
+      </a>
+    );
+  }
+  if (held) {
+    return (
+      <a href={`#/orders/${held}`} className="btn btn-primary catpage-book">
+        {t.detail.requestedBtn}
+      </a>
+    );
+  }
+  return (
+    <a href={`#/checkout/${slug}`} className="btn btn-primary catpage-book">
+      {t.orders.checkoutTitle}
+    </a>
+  );
+}
 
 export function Courses() {
   const { lang, t } = useLang();
@@ -20,6 +54,9 @@ export function Courses() {
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
   const [active, setActive] = useState<number | null>(null);
+  // Booking from a card skips the course page, so the card has to know the
+  // answer the server would give. One query covers the whole list.
+  const owned = useOwnedSlugs(useMemo(() => all.map((course) => course.slug), [all]));
   const modalRef = useRef<HTMLDivElement>(null);
   const uid = useId();
 
@@ -179,12 +216,7 @@ export function Courses() {
                         {c.details}
                       </a>
                     </div>
-                    <a
-                      href={`#/checkout/${course.slug}`}
-                      className="btn btn-primary catpage-book"
-                    >
-                      {t.orders.checkoutTitle}
-                    </a>
+                    <CardBooking slug={course.slug} owned={owned} />
                   </div>
                 </motion.article>
               );
@@ -274,9 +306,7 @@ export function Courses() {
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
                   {activeCourse.quote}
                 </p>
-                <a href={`#/checkout/${activeCourse.slug}`} className="btn btn-primary mt-5 w-full">
-                  {t.orders.checkoutTitle}
-                </a>
+                <CardBooking slug={activeCourse.slug} owned={owned} />
                 <a
                   href={`#/courses/${activeCourse.slug}`}
                   className="mt-3 block text-center text-sm font-bold"

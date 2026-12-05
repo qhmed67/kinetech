@@ -23,6 +23,10 @@ const REQ = new AsyncLocalStorage<string>();
 const ORDER_COLUMNS =
   "id,code,user_id,course_id,course_slug,course_title,customer_name,whatsapp,email,note,price_cents,status,created_at,updated_at";
 const STATUSES: OrderStatus[] = ["new", "contacted", "confirmed", "paid", "completed", "cancelled"];
+// Statuses a student may walk back themselves: their own untouched request,
+// or one where staff merely reached out. "confirmed" means seats and money
+// were committed, so from there it needs a human.
+const CANCELLABLE: OrderStatus[] = ["new", "contacted"];
 const NEXT: Record<OrderStatus, OrderStatus[]> = {
   new: ["contacted", "confirmed", "paid", "cancelled"],
   contacted: ["confirmed", "paid", "cancelled"],
@@ -326,6 +330,8 @@ async function editOrderCard(order: OrderRow): Promise<boolean> {
 const BAD_BODY = { ar: "البيانات المرسلة غير صالحة.", en: "Invalid request." };
 const BAD_COURSE = { ar: "الكورس غير متاح للحجز أونلاين.", en: "This course is not available for online booking." };
 const ALREADY_ENROLLED = { ar: "أنت مسجل بالفعل في الكورس.", en: "You are already enrolled in this course." };
+const ALREADY_REQUESTED = { ar: "عندك طلب حجز قايم للكورس ده بالفعل.", en: "You already have a live booking request for this course." };
+const CANCEL_LATE = { ar: "الطلب اتأكد، مش ممكن إلغاءه من هنا. كلّم الدعم.", en: "This booking is confirmed and can't be cancelled here. Contact support." };
 const RATE_LIMITED = { ar: "محاولات كثيرة. جرّب بعد شوية.", en: "Too many attempts. Try again later." };
 const NOT_FOUND = { ar: "الطلب غير موجود.", en: "Order not found." };
 const BAD_TRANSITION = { ar: "الحالة الحالية لا تسمح بالتغيير ده.", en: "This status change is not allowed." };
@@ -362,7 +368,63 @@ async function ordersHandler(req: ApiRequest, res: ApiResponse): Promise<unknown
     const profileRow = profile as { role?: string; banned?: boolean; email?: string };
     if (profileRow.banned) return fail(s, 403, "AUTH_002", "banned", "الحساب موقوف. كلّم الدعم.", "Account suspended. Contact support.");
 
-    const action = body.action === "status" ? "status" : "create";
+    const action = body.action === "status" ? "status" : body.action === "cancel" ? "cancel" : "create";
+
+    if (action === "cancel") {
+      const code = str(body.code, 16).toUpperCase();
+      if (!/^KT-[A-Z0-9]{6}$/.test(code)) return fail(s, 400, "VAL_001", "invalid_code", BAD_BODY.ar, BAD_BODY.en);
+      // The route only ever cancels the caller's own row, so a guessed code
+      // cannot touch somebody else's booking.
+      const { data: owned, error: ownedError } = await service
+        .from("orders")
+        .select(ORDER_COLUMNS)
+        .eq("code", code)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (ownedError) return fail(s, 500, "DB_001", "order_read", "تعذر قراءة الطلب.", "Could not read the order.");
+      if (!owned) return fail(s, 404, "VAL_001", "not_found", NOT_FOUND.ar, NOT_FOUND.en);
+      const before = (owned as unknown as OrderRow).status;
+      if (!CANCELLABLE.includes(before)) {
+        return fail(s, 409, "VAL_001", "cancel_too_late", CANCEL_LATE.ar, CANCEL_LATE.en);
+      }
+      const { data: rpc, error: rpcError } = await service.rpc("apply_order_transition", {
+        p_code: code,
+        p_to: "cancelled",
+        p_actor: "student",
+        p_note: null,
+        p_actor_id: user.id,
+      });
+      if (rpcError) return fail(s, 500, "DB_001", "cancel", "تعذر إلغاء الطلب.", "Could not cancel the order.");
+      const result = rpc as { ok?: boolean; error?: string; applied?: boolean; previous?: OrderStatus } | null;
+      if (!result?.ok) {
+        if (result?.error === "invalid_transition") return fail(s, 409, "VAL_001", "cancel_too_late", CANCEL_LATE.ar, CANCEL_LATE.en);
+        return fail(s, 404, "VAL_001", "not_found", NOT_FOUND.ar, NOT_FOUND.en);
+      }
+      const { data: after, error: afterError } = await service
+        .from("orders")
+        .select(ORDER_COLUMNS + ",telegram_chat_id,telegram_message_id")
+        .eq("code", code)
+        .single();
+      if (afterError || !after) return fail(s, 500, "DB_001", "order_read", "تعذر قراءة الطلب.", "Could not read the order.");
+      const order = after as unknown as OrderRow;
+      if (result.applied === true && order.telegram_message_id) {
+        const edited = await editOrderCard(order);
+        const update = await service.from("orders").update({ telegram_error: edited ? null : "edit_failed" }).eq("id", order.id);
+        if (update.error) emit("warn", "order.telegram_update_failed", "could not persist telegram state", { order_id: order.id });
+      }
+      emit("info", "order.cancelled_by_student", "student cancelled their booking", {
+        order_id: order.id,
+        previous: result.previous ?? before,
+        applied: result.applied === true,
+      });
+      return s.status(200).json({
+        ok: true,
+        order,
+        status: order.status,
+        previous: result.previous ?? before,
+        applied: result.applied === true,
+      });
+    }
 
     if (action === "status") {
       if (profileRow.role !== "admin") return fail(s, 403, "AUTH_002", "not_admin", NOT_ADMIN.ar, NOT_ADMIN.en);
@@ -489,7 +551,10 @@ async function ordersHandler(req: ApiRequest, res: ApiResponse): Promise<unknown
       .limit(1)
       .maybeSingle();
     if (liveError) return fail(s, 500, "DB_001", "order_read", "تعذر قراءة الطلب.", "Could not read the order.");
-    if (live) return s.status(200).json({ ok: true, order: live as unknown as OrderRow, telegram: false });
+    // A second request is a 409, never a silent replay of the first: handing
+    // back an old ticket made a repeat press look like a new booking and hid
+    // the fact that the student already holds this course.
+    if (live) return fail(s, 409, "VAL_001", "already_requested", ALREADY_REQUESTED.ar, ALREADY_REQUESTED.en);
 
     const email = user.email || profileRow.email || "";
     if (!email) return fail(s, 400, "VAL_001", "email_missing", "الإيميل غير متاح.", "Account email is unavailable.");

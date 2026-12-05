@@ -163,7 +163,7 @@ h3{font-family:var(--font-display);font-weight:700;margin:0}
 /* language fade + toggle */
 .langfade{transition:opacity .22s ease}
 .lang-toggle{position:relative;isolation:isolate;border-color:transparent;background:transparent;color:var(--kt-deep);font-family:var(--font-display);letter-spacing:0}
-.lang-toggle::before{content:"";position:absolute;z-index:-1;inset-inline-start:50%;top:50%;width:34px;height:34px;transform:translate(-50%, -50%);border-radius:50%;background:var(--teal-soft);transition:background .15s ease}
+.lang-toggle::before{content:"";position:absolute;z-index:-1;inset-inline-start:50%;top:50%;width:40px;height:40px;transform:translate(-50%, -50%);border-radius:50%;background:var(--teal-soft);transition:background .15s ease}
 .lang-toggle:hover{border-color:transparent;background:transparent;color:var(--kt-deep)}
 .lang-toggle:hover::before{background:color-mix(in oklch, var(--kt-teal) 26%, transparent)}
 /* bell ring when unread */
@@ -484,7 +484,13 @@ html[dir="rtl"] .catpage-suggest h2{letter-spacing:0}
 .adm-hb.t{background:var(--adm-pc);color:var(--adm-on-pc);font-weight:700}
 .adm-hb.t:hover{background:var(--adm-pc2)}
 .adm-hb:hover{background:var(--adm-c2)}
-.adm-shell{display:grid;grid-template-columns:232px minmax(0,1fr);gap:8px;max-width:1360px;margin:0 auto;padding:16px 20px 0}
+/* The grid places some children out of source order, so a zero gap alone
+   would let the rail overlap the content in RTL. In LTR the rail is pushed
+   28px further left and the column widened to match, keeping the reading
+   width the same. */
+.adm-shell{display:grid;grid-template-columns:260px minmax(0,1fr);gap:8px;max-width:1360px;margin:0 auto;padding:16px 20px 0}
+html[dir="ltr"] .adm-shell{grid-template-columns:288px minmax(0,1fr);gap:0;padding-inline-start:0}
+html[dir="ltr"] .adm-nav{margin-inline-start:20px}
 .adm-nav{position:sticky;top:84px;align-self:start;background:#fff;border:1px solid var(--adm-c2);border-radius:24px;padding:10px;display:flex;flex-direction:column;gap:2px}
 .adm-nav-h{padding:10px 14px 12px;font-size:.7rem;letter-spacing:.06em;color:var(--adm-mute);line-height:1.5;font-family:var(--font-mono)}
 .adm-nav-h b{display:block;font-family:var(--font-display);letter-spacing:0;font-size:.98rem;color:var(--adm-ink)}
@@ -587,7 +593,9 @@ textarea.adm-input{height:auto;min-height:96px;padding:12px 16px;resize:vertical
 .adm-sub p{margin:4px 0 0;font-size:.82rem;color:var(--adm-mute);line-height:1.6}
 @media (max-width:1100px){.adm-cols{grid-template-columns:1fr}.adm-pv{display:none}}
 @media (max-width:860px){
-.adm-shell{grid-template-columns:1fr;padding:0 14px}
+.adm-shell,html[dir="ltr"] .adm-shell{grid-template-columns:1fr;padding:0 14px}
+/* The rail turns into a scroll strip here; the desktop nudge would clip it. */
+.adm-nav,html[dir="ltr"] .adm-nav{margin-inline-start:0}
 .adm-nav{position:static;flex-direction:row;overflow-x:auto;padding:8px;border-radius:18px;gap:6px;scrollbar-width:none}
 .adm-nav a{flex:none;height:40px;padding:0 14px;gap:8px}
 .adm-nav-h,.adm-nav hr{display:none}
