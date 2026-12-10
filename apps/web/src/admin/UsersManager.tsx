@@ -3,6 +3,7 @@ import { loadStore, useContent, type StoreCourse } from "../store";
 import { useLang } from "../components/lang";
 import {
   deleteProfile,
+  fetchMyHeadAdmin,
   getUserVideoViews,
   grantEnrollment,
   listOrphans,
@@ -11,6 +12,8 @@ import {
   searchUser,
   sendNotification,
   setBanned,
+  setHeadAdminByEmail,
+  setUserRoleByEmail,
   type FoundUser,
   type Orphan,
   type SearchKind,
@@ -371,6 +374,10 @@ export function UsersManager() {
   const [found, setFound] = useState<FoundUser | null>(null);
   const [err, setErr] = useState("");
   const [grantSlug, setGrantSlug] = useState("");
+  const [isHead, setIsHead] = useState(false);
+  useEffect(() => {
+    void fetchMyHeadAdmin().then(setIsHead).catch(() => setIsHead(false));
+  }, []);
   const [orphans, setOrphans] = useState<Orphan[] | null>(null);
   const [orphanBusy, setOrphanBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -499,6 +506,11 @@ export function UsersManager() {
             <span className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: "var(--surface)", color: "var(--muted)" }}>
               {found.role}
             </span>
+            {found.is_head_admin && (
+              <span className="rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: "var(--kt-deep)" }}>
+                {u.headBadge}
+              </span>
+            )}
           </div>
           {/* Two columns both langs: details first, enrolled second.
               RTL flips sides automatically, direction stays native. */}
@@ -592,6 +604,61 @@ export function UsersManager() {
               {u.delUser}
             </button>
           </div>
+          {isHead && (
+            <div className="grid gap-3 border-t pt-4" style={{ borderColor: "var(--kt-line)" }}>
+              <h3 className="text-base font-bold" style={{ fontFamily: "var(--font-display)" }}>{u.roleTitle}</h3>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={found.role === "admin"}
+                  onClick={() => {
+                    if (!window.confirm(u.confirmMakeAdmin)) return;
+                    void act(() => setUserRoleByEmail(found.email, "admin"), () => void refresh(found.id, kind, term));
+                  }}
+                  className="btn btn-secondary disabled:opacity-50"
+                  style={{ minHeight: 44 }}
+                >
+                  {u.makeAdmin}
+                </button>
+                <button
+                  type="button"
+                  disabled={found.role !== "admin" || found.is_head_admin}
+                  onClick={() => {
+                    if (!window.confirm(u.confirmMakeStudent)) return;
+                    void act(() => setUserRoleByEmail(found.email, "student"), () => void refresh(found.id, kind, term));
+                  }}
+                  className="btn btn-secondary disabled:opacity-50"
+                  style={{ minHeight: 44 }}
+                >
+                  {u.makeStudent}
+                </button>
+                <button
+                  type="button"
+                  disabled={found.is_head_admin}
+                  onClick={() => {
+                    if (!window.confirm(u.confirmMakeHead)) return;
+                    void act(() => setHeadAdminByEmail(found.email, true), () => void refresh(found.id, kind, term));
+                  }}
+                  className="btn btn-secondary disabled:opacity-50"
+                  style={{ minHeight: 44 }}
+                >
+                  {u.makeHead}
+                </button>
+                <button
+                  type="button"
+                  disabled={!found.is_head_admin}
+                  onClick={() => {
+                    if (!window.confirm(u.confirmRemoveHead)) return;
+                    void act(() => setHeadAdminByEmail(found.email, false), () => void refresh(found.id, kind, term));
+                  }}
+                  className="btn btn-secondary disabled:opacity-50"
+                  style={{ minHeight: 44 }}
+                >
+                  {u.removeHead}
+                </button>
+              </div>
+            </div>
+          )}
           <NotifyBox
             userId={found.id}
             titleLabel={u.notifyTitle}

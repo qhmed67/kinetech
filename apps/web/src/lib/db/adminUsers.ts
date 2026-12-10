@@ -12,6 +12,7 @@ export type FoundUser = {
   grade: string | null;
   role: string;
   banned: boolean;
+  is_head_admin: boolean;
   tracks: string[];
   enrolled: string[];
 };
@@ -40,7 +41,7 @@ export async function searchUser(kind: SearchKind, value: string): Promise<Found
   const { data: p, error } = await withTimeout(
     (async () =>
       sb.from("profiles")
-        .select("id,email,name,phone,national_id,grade,role,banned")
+        .select("id,email,name,phone,national_id,grade,role,banned,is_head_admin")
         .eq(column, kind === "email" ? needle.toLowerCase() : needle)
         .limit(1)
         .maybeSingle())(),
@@ -353,6 +354,42 @@ export async function setBanned(userId: string, banned: boolean): Promise<void> 
     (async () => sb.from("profiles").update({ banned }).eq("id", userId))(),
     NETWORK_TIMEOUT_MS,
     "ban",
+  );
+  if (error) throw error;
+}
+
+/** True when the signed-in admin is a head admin (role changes by email). */
+export async function fetchMyHeadAdmin(): Promise<boolean> {
+  try {
+    const sb = authed();
+    const { data } = await sb.auth.getSession();
+    const uid = data.session?.user.id;
+    if (!uid) return false;
+    const { data: p } = await sb.from("profiles").select("is_head_admin").eq("id", uid).maybeSingle();
+    return (p as { is_head_admin?: boolean } | null)?.is_head_admin === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Promote/demote by email. Head-admin only, enforced in the RPC. */
+export async function setUserRoleByEmail(email: string, role: "admin" | "student"): Promise<void> {
+  const sb = authed();
+  const { error } = await withTimeout(
+    (async () => sb.rpc("admin_set_user_role", { p_email: email.trim().toLowerCase(), p_role: role }))(),
+    NETWORK_TIMEOUT_MS,
+    "set-role",
+  );
+  if (error) throw error;
+}
+
+/** Grant/revoke head admin by email. Head-admin only, enforced in the RPC. */
+export async function setHeadAdminByEmail(email: string, isHead: boolean): Promise<void> {
+  const sb = authed();
+  const { error } = await withTimeout(
+    (async () => sb.rpc("admin_set_head_admin", { p_email: email.trim().toLowerCase(), p_is_head: isHead }))(),
+    NETWORK_TIMEOUT_MS,
+    "set-head-admin",
   );
   if (error) throw error;
 }

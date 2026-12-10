@@ -14,7 +14,7 @@ vi.mock("../throttle", async (importOriginal) => {
 });
 
 import { supabase } from "../client";
-import { ensureLessonNotices, getUserCourseViews, grantEnrollment, notifyNewLessons, resetUserVideo, resetUserViews, revokeEnrollment, searchUser, sendLessonNotice, setBanned } from "../adminUsers";
+import { ensureLessonNotices, fetchMyHeadAdmin, getUserCourseViews, grantEnrollment, notifyNewLessons, resetUserVideo, resetUserViews, revokeEnrollment, searchUser, sendLessonNotice, setBanned, setHeadAdminByEmail, setUserRoleByEmail } from "../adminUsers";
 
 const mockedSupabase = vi.mocked(supabase);
 
@@ -358,5 +358,52 @@ describe("sendLessonNotice", () => {
     };
     mockedSupabase.mockReturnValue(sb as never);
     await expect(sendLessonNotice("u1", "c")).rejects.toThrow("course has no videos");
+  });
+});
+
+describe("head admin role RPCs", () => {
+  it("setUserRoleByEmail calls admin_set_user_role with a normalized email", async () => {
+    const rpc = vi.fn().mockResolvedValue({ error: null });
+    mockedSupabase.mockReturnValue({ rpc } as never);
+    await setUserRoleByEmail("  Student@Example.COM ", "admin");
+    expect(rpc).toHaveBeenCalledWith("admin_set_user_role", {
+      p_email: "student@example.com",
+      p_role: "admin",
+    });
+  });
+
+  it("setHeadAdminByEmail calls admin_set_head_admin", async () => {
+    const rpc = vi.fn().mockResolvedValue({ error: null });
+    mockedSupabase.mockReturnValue({ rpc } as never);
+    await setHeadAdminByEmail("second@example.com", true);
+    expect(rpc).toHaveBeenCalledWith("admin_set_head_admin", {
+      p_email: "second@example.com",
+      p_is_head: true,
+    });
+  });
+
+  it("fetchMyHeadAdmin reads the caller's own head flag", async () => {
+    const sb = {
+      auth: {
+        getSession: vi.fn().mockResolvedValue({
+          data: { session: { user: { id: "u1" } } },
+        }),
+      },
+      from: vi.fn(() => query({ data: { is_head_admin: true }, error: null })),
+    };
+    mockedSupabase.mockReturnValue(sb as never);
+    await expect(fetchMyHeadAdmin()).resolves.toBe(true);
+  });
+
+  it("fetchMyHeadAdmin is false without a session", async () => {
+    const sb = {
+      auth: {
+        getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      },
+      from: vi.fn(),
+    };
+    mockedSupabase.mockReturnValue(sb as never);
+    await expect(fetchMyHeadAdmin()).resolves.toBe(false);
+    expect(sb.from).not.toHaveBeenCalled();
   });
 });
