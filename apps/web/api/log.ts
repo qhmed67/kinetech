@@ -232,13 +232,24 @@ function acceptLine(value: unknown): Record<string, unknown> | null {
 function clientIp(headers: ApiRequest["headers"]): string {
   const forwarded = headers["x-forwarded-for"];
   const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  const ip = typeof raw === "string" ? raw.split(",")[0].trim() : "";
+  // Last hop only: earlier XFF entries are client-supplied and spoofable;
+  // the platform appends the real client IP at the end of the chain.
+  const parts = typeof raw === "string" ? raw.split(",") : [];
+  const ip = (parts[parts.length - 1] ?? "").trim();
   return ip.slice(0, 64) || "unknown";
 }
 
 function limited(headers: ApiRequest["headers"]): boolean {
   const key = clientIp(headers);
   const now = Date.now();
+  // Bound the map: drop expired windows, and if distinct IPs still flood
+  // past the cap, reset instead of growing memory without limit.
+  if (LIMITS.size > 10000) {
+    for (const [entryKey, entry] of LIMITS) {
+      if (now >= entry.reset) LIMITS.delete(entryKey);
+    }
+    if (LIMITS.size > 10000) LIMITS.clear();
+  }
   const state = LIMITS.get(key);
   if (!state || now >= state.reset) {
     LIMITS.set(key, { count: 1, reset: now + WINDOW_MS });

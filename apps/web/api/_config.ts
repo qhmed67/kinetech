@@ -44,7 +44,8 @@ export type PlayErrorCode =
   | "SYS_003"
   | "APP_001"
   | "TOO_MANY_SESSIONS"
-  | "TOO_MANY_DEVICES";
+  | "TOO_MANY_DEVICES"
+  | "LESSON_LOCKED";
 
 export const PLAY_ERRORS: Record<PlayErrorCode, { status: number; ar: string; en: string }> = {
   INVALID_TOKEN: { status: 401, ar: "انتهت الجلسة — سجّل الدخول مرة أخرى.", en: "Session invalid — please sign in again." },
@@ -64,4 +65,5 @@ export const PLAY_ERRORS: Record<PlayErrorCode, { status: number; ar: string; en
   APP_001: { status: 426, ar: "هذا الإصدار من التطبيق لم يعد مدعومًا. حدّث التطبيق للمتابعة.", en: "This app version is no longer supported. Update the app to continue." },
   TOO_MANY_SESSIONS: { status: 403, ar: "عدد الجلسات المفتوحة تجاوز الحد المسموح. أغلق جلسات أخرى أو تواصل مع الدعم.", en: "Too many open sessions for this account. Close another session or contact support." },
   TOO_MANY_DEVICES: { status: 403, ar: "عدد الأجهزة المفتوحة تجاوز الحد المسموح. تواصل مع الدعم.", en: "Too many devices are playing at once. Contact support." },
+  LESSON_LOCKED: { status: 403, ar: "الدرس السابق لم يبدأ بعد.", en: "The previous lesson has not started yet." },
 };

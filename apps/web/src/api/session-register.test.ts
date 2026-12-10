@@ -100,6 +100,34 @@ describe("POST /api/session-register", () => {
     expect(s2.code).toBe(500);
   });
 
+  it("does not sign out the winning login when this one was already superseded", async () => {
+    const upsert = vi.fn().mockResolvedValue({ data: null, error: null });
+    const signOut = vi.fn().mockResolvedValue({});
+    mockedCreate.mockImplementation(((...args: unknown[]) => {
+      if (args[1] === ENV.SUPABASE_SERVICE_ROLE_KEY) {
+        return {
+          from: () => ({
+            upsert,
+            select: () => ({
+              eq: () => ({
+                maybeSingle: vi.fn().mockResolvedValue({ data: { session_id: "sess-winner" }, error: null }),
+              }),
+            }),
+          }),
+          auth: { admin: { signOut } },
+        };
+      }
+      return {
+        auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "u1" } }, error: null }) },
+      };
+    }) as never);
+    const { res, seen } = resCapture();
+    await handler(req(jwtFor("sess-loser")), res);
+    expect(seen.code).toBe(200);
+    expect((seen.payload as { ok: boolean }).ok).toBe(true);
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
   it("extracts session_id beside non-ASCII claims (manual base64url)", async () => {
     const upsert = vi.fn().mockResolvedValue({ data: null, error: null });
     const signOut = vi.fn().mockResolvedValue({});

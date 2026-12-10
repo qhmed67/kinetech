@@ -31,6 +31,20 @@ function chain(result: { data: unknown; error: unknown }) {
   return c;
 }
 
+/** Chain whose maybeSingle() yields queued results in order (unlock gate). */
+function queueChain(results: Array<{ data: unknown; error: unknown }>) {
+  const c: Record<string, unknown> = {};
+  let i = 0;
+  for (const m of ["select", "eq", "upsert", "insert", "delete", "lt", "rpc"]) {
+    c[m] = vi.fn().mockReturnValue(c);
+  }
+  c.maybeSingle = vi.fn(async () => results[Math.min(i++, results.length - 1)]);
+  (c as { then: unknown }).then = (
+    Promise.resolve(results[0]) as Promise<unknown> as { then: unknown }
+  ).then.bind(Promise.resolve(results[0]));
+  return c;
+}
+
 function resCapture() {
   const seen: { code?: number; payload?: Record<string, unknown> } = {};
   const res = {
@@ -63,6 +77,12 @@ type Cfg = {
   rpcError?: { message: string } | null;
   sourceRow?: { src_url: string } | null;
   videoRow?: Record<string, unknown> | null;
+  lesson?: {
+    sort_order: number;
+    role?: string;
+    ownUnlocked?: boolean;
+    prevRow?: { views_count: number; done: boolean; unlocked: boolean } | null;
+  };
 };
 
 function clients(c: Cfg = {}) {
@@ -79,6 +99,8 @@ function clients(c: Cfg = {}) {
     }] : c.playRow === null ? null : [c.playRow], error: c.rpcError ?? null }),
   };
   const fromCalls: string[] = [];
+  let lessonVideos: ReturnType<typeof queueChain> | null = null;
+  let lessonViews: ReturnType<typeof queueChain> | null = null;
   const adminMock = {
     auth: { admin: { signOut: vi.fn().mockResolvedValue({}) } },
     from: vi.fn((table: string) => {
@@ -91,9 +113,27 @@ function clients(c: Cfg = {}) {
       }
       if (table === "profiles") {
         return chain({
-          data: { banned: false, email: "s@e.c", phone: "0123456789", role: "student" },
+          data: { banned: false, email: "s@e.c", phone: "0123456789", role: c.lesson?.role ?? "student" },
           error: null,
         });
+      }
+      if (table === "videos" && c.lesson) {
+        // lessonUnlocked order: self row, previous row. One shared queue
+        // per test — from() is called once per lookup, so the chain (and
+        // its cursor) must persist across calls.
+        lessonVideos ??= queueChain([
+          { data: { id: "11111111-1111-1111-1111-111111111111", course_id: "c1", sort_order: c.lesson.sort_order }, error: null },
+          { data: { id: "22222222-2222-2222-2222-222222222222" }, error: null },
+        ]);
+        return lessonVideos;
+      }
+      if (table === "video_views" && c.lesson) {
+        // lessonUnlocked order: own row, previous-progress row.
+        lessonViews ??= queueChain([
+          { data: c.lesson.ownUnlocked ? { unlocked: true } : null, error: null },
+          { data: c.lesson.prevRow ?? null, error: null },
+        ]);
+        return lessonViews;
       }
       if (table === "enrollments") {
         return chain({ data: { user_id: "u1" }, error: null });
@@ -368,5 +408,53 @@ describe("POST /api/play success shape", () => {
     await handler(req("11111111-1111-1111-1111-111111111111"), res);
     expect(seen.code).toBe(404);
     expect((seen.payload as { code: string }).code).toBe("VIDEO_MISSING");
+  });
+});
+
+describe("sequential unlock (misuse)", () => {
+  const VID = "11111111-1111-1111-1111-111111111111";
+
+  it("denies an enrolled student whose previous lesson never started, before any view burns", async () => {
+    const { userMock } = clients({
+      lesson: { sort_order: 1, prevRow: null },
+    });
+    const { res, seen } = resCapture();
+    await handler(req(VID), res);
+    expect(seen.code).toBe(403);
+    expect((seen.payload as { code: string }).code).toBe("LESSON_LOCKED");
+    expect(userMock.rpc).not.toHaveBeenCalled();
+  });
+
+  it("allows the lesson once the previous one started (a view burned)", async () => {
+    const { userMock } = clients({
+      lesson: { sort_order: 1, prevRow: { views_count: 1, done: false, unlocked: false } },
+    });
+    const { res, seen } = resCapture();
+    await handler(req(VID), res);
+    expect(seen.code).toBe(200);
+    expect(userMock.rpc).toHaveBeenCalled();
+  });
+
+  it("allows the first lesson (sort_order 0) with no progress rows", async () => {
+    clients({ lesson: { sort_order: 0, prevRow: null } });
+    const { res, seen } = resCapture();
+    await handler(req(VID), res);
+    expect(seen.code).toBe(200);
+  });
+
+  it("keeps the sticky unlock: own unlocked flag opens the lesson even if prev row is gone", async () => {
+    clients({ lesson: { sort_order: 3, ownUnlocked: true, prevRow: null } });
+    const { res, seen } = resCapture();
+    await handler(req(VID), res);
+    expect(seen.code).toBe(200);
+  });
+
+  it("never gates an admin on lesson sequence", async () => {
+    clients({
+      lesson: { sort_order: 5, role: "admin", prevRow: null },
+    });
+    const { res, seen } = resCapture();
+    await handler(req(VID), res);
+    expect(seen.code).toBe(200);
   });
 });

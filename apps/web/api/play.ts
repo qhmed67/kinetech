@@ -45,7 +45,8 @@ type PlayErrorCode =
   | "SYS_003"
   | "APP_001"
   | "TOO_MANY_SESSIONS"
-  | "TOO_MANY_DEVICES";
+  | "TOO_MANY_DEVICES"
+  | "LESSON_LOCKED";
 
 // Mirrors api/_config.ts PLAY_ERRORS — keep in sync.
 const PLAY_ERRORS: Record<PlayErrorCode, { status: number; ar: string; en: string }> = {
@@ -66,6 +67,7 @@ const PLAY_ERRORS: Record<PlayErrorCode, { status: number; ar: string; en: strin
   APP_001: { status: 426, ar: "هذا الإصدار من التطبيق لم يعد مدعومًا. حدّث التطبيق للمتابعة.", en: "This app version is no longer supported. Update the app to continue." },
   TOO_MANY_SESSIONS: { status: 403, ar: "عدد الجلسات المفتوحة تجاوز الحد المسموح. أغلق جلسات أخرى أو تواصل مع الدعم.", en: "Too many open sessions for this account. Close another session or contact support." },
   TOO_MANY_DEVICES: { status: 403, ar: "عدد الأجهزة المفتوحة تجاوز الحد المسموح. تواصل مع الدعم.", en: "Too many devices are playing at once. Contact support." },
+  LESSON_LOCKED: { status: 403, ar: "الدرس السابق لم يبدأ بعد.", en: "The previous lesson has not started yet." },
 };
 
 export type ApiRequest = {
@@ -141,6 +143,7 @@ const WARN_CODE: Record<PlayErrorCode, string> = {
   APP_001: "APP_001",
   TOO_MANY_SESSIONS: "AUTH_003",
   TOO_MANY_DEVICES: "AUTH_004",
+  LESSON_LOCKED: "AUTH_002",
 };
 
 function requestId(headers: ApiRequest["headers"]): string {
@@ -866,6 +869,57 @@ type FallbackGate =
   | { ok: true; videoRow: VideoStreamRow; email: string; phone: string }
   | { ok: false; code: PlayErrorCode; detail?: string };
 
+// Sequential unlock (20261041 rule): lesson N opens once N-1 has STARTED
+// (done, unlocked, or a view burned). request_play() enforces enrolment,
+// ban and the view cap but not the sequence, so the grant paths check it
+// here. Denies ONLY on positive evidence: any read failure or missing row
+// allows, so a schema hiccup can never lock every student out.
+async function lessonUnlocked(admin: AdminDb, userId: string, videoId: string): Promise<boolean> {
+  try {
+    const { data: vRow, error: vErr } = await admin
+      .from("videos")
+      .select("id,course_id,sort_order")
+      .eq("id", videoId)
+      .maybeSingle();
+    if (vErr || !vRow) return true;
+    const v = vRow as { course_id?: string; sort_order?: number };
+    if (typeof v.sort_order !== "number" || v.sort_order <= 0) return true;
+    const { data: prof } = await admin
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .maybeSingle();
+    if ((prof as { role?: string } | null)?.role === "admin") return true;
+    const { data: own } = await admin
+      .from("video_views")
+      .select("unlocked")
+      .eq("user_id", userId)
+      .eq("video_id", videoId)
+      .maybeSingle();
+    if ((own as { unlocked?: boolean } | null)?.unlocked === true) return true;
+    const { data: prev } = await admin
+      .from("videos")
+      .select("id")
+      .eq("course_id", v.course_id ?? "")
+      .eq("sort_order", v.sort_order - 1)
+      .maybeSingle();
+    const prevId = (prev as { id?: string } | null)?.id;
+    if (!prevId) return true;
+    const { data: pv } = await admin
+      .from("video_views")
+      .select("views_count,done,unlocked")
+      .eq("user_id", userId)
+      .eq("video_id", prevId)
+      .maybeSingle();
+    const row = pv as { views_count?: number; done?: boolean; unlocked?: boolean } | null;
+    if (!row) return false;
+    return row.done === true || row.unlocked === true
+      || (typeof row.views_count === "number" && row.views_count > 0);
+  } catch {
+    return true;
+  }
+}
+
 async function fallbackGate(
   admin: AdminDb,
   userId: string,
@@ -932,7 +986,8 @@ async function handle(req: ApiRequest, res: ApiResponse): Promise<unknown> {
   const admin = createClient(env.url, env.serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const ip = headerFirst(req.headers, "x-forwarded-for").split(",")[0].trim();
+  // Last hop only: earlier XFF entries are client-supplied and spoofable.
+  const ip = headerFirst(req.headers, "x-forwarded-for").split(",").pop()?.trim() ?? "";
   const ua = headerFirst(req.headers, "user-agent").slice(0, 500);
 
   // Single-session gate. No row yet = pre-deploy legacy session: adopt it
@@ -1001,6 +1056,11 @@ async function handle(req: ApiRequest, res: ApiResponse): Promise<unknown> {
       limit.reason === "devices" ? "TOO_MANY_DEVICES" : "TOO_MANY_SESSIONS",
       limit.reason ?? "limit",
     );
+  }
+
+  // ---- Sequential unlock: previous lesson must have started -------------
+  if (!(await lessonUnlocked(admin, authData.user.id, videoId))) {
+    return fail(res, "LESSON_LOCKED", "prev-not-started");
   }
 
   // ---- YouTube fallback: a separate, READ-ONLY call -----------------------

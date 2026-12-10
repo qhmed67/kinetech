@@ -135,7 +135,8 @@ type PlaybackErrorCode =
   | "SERVER_ERROR"
   | "METHOD_NOT_ALLOWED"
   | "BAD_REQUEST"
-  | "APP_001";
+  | "APP_001"
+  | "LESSON_LOCKED";
 
 const PLAYBACK_ERRORS: Record<PlaybackErrorCode, { status: number; ar: string; en: string }> = {
   INVALID_TOKEN: { status: 401, ar: "انتهت الجلسة — سجّل الدخول مرة أخرى.", en: "Session invalid — please sign in again." },
@@ -154,6 +155,7 @@ const PLAYBACK_ERRORS: Record<PlaybackErrorCode, { status: number; ar: string; e
   METHOD_NOT_ALLOWED: { status: 405, ar: "طريقة غير مسموحة.", en: "Method not allowed." },
   BAD_REQUEST: { status: 400, ar: "طلب غير صالح.", en: "Bad request." },
   APP_001: { status: 426, ar: "هذا الإصدار من التطبيق لم يعد مدعومًا. حدّث التطبيق للمتابعة.", en: "This app version is no longer supported. Update the app to continue." },
+  LESSON_LOCKED: { status: 403, ar: "الدرس السابق لم يبدأ بعد.", en: "The previous lesson has not started yet." },
 };
 
 export type ApiRequest = {
@@ -228,6 +230,7 @@ const WARN_CODE: Record<PlaybackErrorCode, string> = {
   METHOD_NOT_ALLOWED: "VAL_001",
   BAD_REQUEST: "VAL_001",
   APP_001: "APP_001",
+  LESSON_LOCKED: "AUTH_002",
 };
 
 function requestId(headers: ApiRequest["headers"]): string {
@@ -483,6 +486,66 @@ const MAX_DEVICES = 2;
 const DEVICE_WINDOW_DAYS = 30;
 
 /** Minimal view of the two queries the device limit needs. */
+type LessonUnlockDb = {
+  from: (table: string) => {
+    select: (columns: string) => LessonUnlockQuery;
+  };
+};
+
+type LessonUnlockQuery = {
+  eq: (column: string, value: string | number) => LessonUnlockQuery;
+  maybeSingle: () => PromiseLike<{ data?: unknown; error?: unknown }>;
+};
+
+// Sequential unlock (20261041 rule), mirrored from api/play.ts: lesson N
+// opens once N-1 has STARTED. Denies ONLY on positive evidence — any read
+// failure or missing row allows.
+async function lessonUnlocked(admin: LessonUnlockDb, userId: string, videoId: string): Promise<boolean> {
+  try {
+    const { data: vRow, error: vErr } = await admin
+      .from("videos")
+      .select("id,course_id,sort_order")
+      .eq("id", videoId)
+      .maybeSingle();
+    if (vErr || !vRow) return true;
+    const v = vRow as { course_id?: string; sort_order?: number };
+    if (typeof v.sort_order !== "number" || v.sort_order <= 0) return true;
+    const { data: prof } = await admin
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .maybeSingle();
+    if ((prof as { role?: string } | null)?.role === "admin") return true;
+    const { data: own } = await admin
+      .from("video_views")
+      .select("unlocked")
+      .eq("user_id", userId)
+      .eq("video_id", videoId)
+      .maybeSingle();
+    if ((own as { unlocked?: boolean } | null)?.unlocked === true) return true;
+    const { data: prev } = await admin
+      .from("videos")
+      .select("id")
+      .eq("course_id", v.course_id ?? "")
+      .eq("sort_order", v.sort_order - 1)
+      .maybeSingle();
+    const prevId = (prev as { id?: string } | null)?.id;
+    if (!prevId) return true;
+    const { data: pv } = await admin
+      .from("video_views")
+      .select("views_count,done,unlocked")
+      .eq("user_id", userId)
+      .eq("video_id", prevId)
+      .maybeSingle();
+    const row = pv as { views_count?: number; done?: boolean; unlocked?: boolean } | null;
+    if (!row) return false;
+    return row.done === true || row.unlocked === true
+      || (typeof row.views_count === "number" && row.views_count > 0);
+  } catch {
+    return true;
+  }
+}
+
 type DeviceLimitDb = {
   from: (table: string) => {
     select: (columns: string) => {
@@ -619,7 +682,8 @@ async function handle(req: ApiRequest, res: ApiResponse): Promise<unknown> {
   const admin = createClient(env.url, env.serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const ip = headerFirst(req.headers, "x-forwarded-for").split(",")[0].trim();
+  // Last hop only: earlier XFF entries are client-supplied and spoofable.
+  const ip = headerFirst(req.headers, "x-forwarded-for").split(",").pop()?.trim() ?? "";
   // The device id rides along in the audit row (no schema change needed).
   const ua = `${headerFirst(req.headers, "user-agent").slice(0, 400)} kt-device`.slice(0, 500);
 
@@ -669,6 +733,12 @@ async function handle(req: ApiRequest, res: ApiResponse): Promise<unknown> {
     deviceId,
   );
   if (!deviceAllowed) return fail(res, "DEVICE_LIMIT");
+
+  // Sequential unlock: previous lesson must have started (before the gate,
+  // so a locked lesson never burns a view or a rate-limit slot).
+  if (!(await lessonUnlocked(admin as unknown as LessonUnlockDb, authData.user.id, videoId))) {
+    return fail(res, "LESSON_LOCKED", "prev-not-started");
+  }
 
   // The gate: entitlement, view cap, rate limits, watermark identity.
   const { data: playRows, error: rpcError } = await userClient.rpc("request_play", {

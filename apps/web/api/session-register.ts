@@ -253,9 +253,29 @@ async function handle(req: ApiRequest, res: ApiResponse): Promise<unknown> {
   );
   if (upErr) return fail(res, "SERVER_ERROR", "sessions-upsert");
 
-  // Other devices out. Best-effort: the registration already succeeded.
+  // Other devices out — but only if THIS login still owns the pinned row.
+  // Two simultaneous logins (same account, two devices) race here: each
+  // upserts, then each would signOut("others") and kill the winner too.
+  // Re-read: if another login already superseded us, stay out of its way
+  // (our own session dies at the next play check instead).
   try {
-    await admin.auth.admin.signOut(token, "others");
+    // Superseded only on positive evidence (a readable row naming another
+    // session). Any read failure keeps the legacy behavior below.
+    let superseded = false;
+    try {
+      const { data: cur, error: curErr } = await admin
+        .from("active_sessions")
+        .select("session_id")
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
+      const current = String((cur as { session_id?: string } | null)?.session_id ?? "").toLowerCase();
+      superseded = !curErr && current !== "" && current !== sessionId;
+    } catch {
+      superseded = false;
+    }
+    if (!superseded) {
+      await admin.auth.admin.signOut(token, "others");
+    }
   } catch {
     /* old sessions die at their next play check instead */
   }

@@ -114,6 +114,24 @@ describe("POST /api/log", () => {
     }
   });
 
+  it("buckets by the last XFF hop — a spoofed first entry cannot dodge the limit", async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    mockedCreate.mockReturnValue({ from: () => ({ insert }) } as never);
+    // 12 accepted batches: each claims a different first hop but shares the
+    // same last hop (the platform-appended real client IP).
+    for (let i = 0; i < 12; i += 1) {
+      const r = resCapture();
+      await handler(req({ logs: [LINE] }, `203.0.113.${i + 40}, 198.51.100.77`), r.res);
+      expect(r.seen.code).toBe(200);
+    }
+    // A 13th batch with yet another spoofed first entry is still the same
+    // real client — it must be limited, not treated as a fresh identity.
+    const limited = resCapture();
+    await handler(req({ logs: [LINE] }, "192.0.2.9, 198.51.100.77"), limited.res);
+    expect(limited.seen.code).toBe(429);
+    expect(limited.seen.payload).toMatchObject({ code: "RATE_LIMITED" });
+  });
+
   it("returns DB_ERROR and logs DB_001 when the insert fails", async () => {
     const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     try {
