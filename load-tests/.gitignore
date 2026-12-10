@@ -1,0 +1,7 @@
+# Generated locally, never committed (holds live test-project tokens)
+tokens.json
+.env
+.env.test.local
+.build/
+results/
+__pycache__/
