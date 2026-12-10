@@ -25,6 +25,7 @@
 <label for="password" data-i18n="pw">Password</label>
 <input id="password" name="password" type="password" data-i18n-ph="pwPh" placeholder="Create a password" autocomplete="current-password" required />
 </div>
+<div id="turnstileBox" style="margin:14px 0"></div>
 <p id="authErr" role="alert" hidden style="color:#B3261E;font-size:14px;font-weight:700"></p>
 <button class="primary" id="submitBtn" type="submit" data-i18n="inSubmit">Sign in</button>
 </form>
@@ -38,6 +39,20 @@
 </div>
 <script src="auth-lang.js"></script>
 <script src="supabase-config.js"></script>
+<script>
+window.__turnstileToken = null;
+window.__ktInitTurnstile = function () {
+  var key = window.__TURNSTILE_SITE_KEY__ || '';
+  if (!key || !window.turnstile) return;
+  turnstile.render('#turnstileBox', {
+    sitekey: key,
+    callback: function (t) { window.__turnstileToken = t; },
+    'expired-callback': function () { window.__turnstileToken = null; },
+    'error-callback': function () { window.__turnstileToken = null; }
+  });
+};
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ktInitTurnstile" async defer></script>
 <script type="module">
 // Primary CDN with pinned fallback: auth pages must survive one CDN outage.
 async function loadSupabase() {
@@ -79,6 +94,10 @@ function fail(msg) {
   errBox.textContent = msg || 'Sign-in failed. Check your email and password.';
   errBox.hidden = false;
 }
+function resetTurnstile() {
+  window.__turnstileToken = null;
+  try { if (window.turnstile) window.turnstile.reset(); } catch (e) {}
+}
 document.getElementById('signinForm').addEventListener('submit', async function(e) {
   e.preventDefault();
   const now = Date.now();
@@ -88,11 +107,12 @@ document.getElementById('signinForm').addEventListener('submit', async function(
   const email = document.getElementById('email').value.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
   const pw = document.getElementById('password').value;
   if (!email || !pw) return;
+  if (window.__TURNSTILE_SITE_KEY__ && !window.__turnstileToken) { fail('Please complete the human check above.'); return; }
   busy = true;
   btn.disabled = true;
   try {
     if (!sb) throw new Error(sdkError || 'Auth service is not configured. Please try again later.');
-    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email, password: pw }), NET_TIMEOUT, 'Sign-in');
+    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email, password: pw, options: { captchaToken: window.__turnstileToken || undefined } }), NET_TIMEOUT, 'Sign-in');
     if (error || !data.user) throw error || new Error('login failed');
     const uid = data.user.id;
     // Complete a pending signup (email-confirmation flow): create profile if absent.
@@ -135,6 +155,7 @@ document.getElementById('signinForm').addEventListener('submit', async function(
     window.location.href = next && /^\/#\/[A-Za-z0-9/_-]+$/.test(next) ? next : '/#/dashboard';
   } catch (err) {
     fail(err && err.message ? err.message : undefined);
+    resetTurnstile();
     busy = false;
     btn.disabled = false;
   }

@@ -27,9 +27,13 @@ const key =
   fromDotEnv("VITE_SUPABASE_ANON_KEY") ||
   fromDotEnv("VITE_SUPABASE_PUBLISHABLE_KEY");
 
+const turnstileSiteKey =
+  process.env.VITE_TURNSTILE_SITE_KEY || fromDotEnv("VITE_TURNSTILE_SITE_KEY");
+
 const out =
   `window.__SUPABASE_URL__ = ${JSON.stringify(url)};\n` +
-  `window.__SUPABASE_ANON_KEY__ = ${JSON.stringify(key)};\n`;
+  `window.__SUPABASE_ANON_KEY__ = ${JSON.stringify(key)};\n` +
+  `window.__TURNSTILE_SITE_KEY__ = ${JSON.stringify(turnstileSiteKey)};\n`;
 
 fs.writeFileSync(path.join(__dirname, "..", "public", "supabase-config.js"), out);
 if (!url || !key) {

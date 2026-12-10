@@ -83,16 +83,16 @@ export async function signUpWithDb(input: {
   nationalId?: string;
   grade?: "sec1" | "sec2";
   track: TrackId;
-}): Promise<void> {
+}, captchaToken?: string): Promise<void> {
   const { signUpDb } = await import("./lib/db/authDb");
-  const s = await signUpDb(input);
+  const s = await signUpDb(input, captchaToken);
   setUser({ name: s.name, email: s.email, phone: s.phone, enrolled: s.enrolled, tracks: s.tracks, role: s.role, banned: false });
   notifyUserChanged();
 }
 
-export async function signInWithDb(email: string, password: string): Promise<void> {
+export async function signInWithDb(email: string, password: string, captchaToken?: string): Promise<void> {
   const { signInDb } = await import("./lib/db/authDb");
-  const s = await signInDb(email, password);
+  const s = await signInDb(email, password, captchaToken);
   setUser({ name: s.name, email: s.email, phone: s.phone, enrolled: s.enrolled, tracks: s.tracks, role: s.role, banned: s.banned });
   notifyUserChanged();
 }

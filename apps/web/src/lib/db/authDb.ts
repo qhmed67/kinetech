@@ -42,12 +42,16 @@ export async function signUpDb(input: {
   nationalId?: string;
   grade?: "sec1" | "sec2";
   track: TrackId;
-}): Promise<SessionUser> {
+}, captchaToken?: string): Promise<SessionUser> {
   if (!throttle("auth-signup", AUTH_COOLDOWN_MS)) throw new Error("too many attempts");
   const sb = supabase();
   if (!sb) throw new Error("supabase-not-configured");
   const { data, error } = await withTimeout(
-    sb.auth.signUp({ email: input.email, password: input.password }),
+    sb.auth.signUp({
+      email: input.email,
+      password: input.password,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
+    }),
     NETWORK_TIMEOUT_MS,
     "signup",
   );
@@ -94,12 +98,16 @@ export async function registerSession(): Promise<void> {
   }
 }
 
-export async function signInDb(email: string, password: string): Promise<SessionUser> {
+export async function signInDb(email: string, password: string, captchaToken?: string): Promise<SessionUser> {
   if (!throttle("auth-signin", AUTH_COOLDOWN_MS)) throw new Error("too many attempts");
   const sb = supabase();
   if (!sb) throw new Error("supabase-not-configured");
   const { data, error } = await withTimeout(
-    sb.auth.signInWithPassword({ email, password }),
+    sb.auth.signInWithPassword({
+      email,
+      password,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
+    }),
     NETWORK_TIMEOUT_MS,
     "login",
   );

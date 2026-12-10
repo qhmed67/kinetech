@@ -34,7 +34,7 @@
 </div>
 <div class="field">
 <label for="password" data-i18n="pw">Password</label>
-<input id="password" name="password" type="password" data-i18n-ph="pwPh" placeholder="Create a password" autocomplete="new-password" required minlength="8" />
+<input id="password" name="password" type="password" data-i18n-ph="pwPh" placeholder="Create a password" autocomplete="new-password" required minlength="10" />
 </div>
 </div>
 <div class="frow">
@@ -75,6 +75,7 @@
 </div>
 </div>
 </div>
+<div id="turnstileBox" style="margin:14px 0"></div>
 <p id="authErr" role="alert" hidden style="color:#B3261E;font-size:14px;font-weight:700"></p>
 <button class="primary" id="submitBtn" type="submit" data-i18n="upSubmit">Create account</button>
 </form>
@@ -88,6 +89,20 @@
 </div>
 <script src="auth-lang.js"></script>
 <script src="supabase-config.js"></script>
+<script>
+window.__turnstileToken = null;
+window.__ktInitTurnstile = function () {
+  var key = window.__TURNSTILE_SITE_KEY__ || '';
+  if (!key || !window.turnstile) return;
+  turnstile.render('#turnstileBox', {
+    sitekey: key,
+    callback: function (t) { window.__turnstileToken = t; },
+    'expired-callback': function () { window.__turnstileToken = null; },
+    'error-callback': function () { window.__turnstileToken = null; }
+  });
+};
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ktInitTurnstile" async defer></script>
 <script>
 (function(){
 var dd=document.getElementById('trackDd'),btn=document.getElementById('trackBtn'),
@@ -186,6 +201,10 @@ function fail(msg) {
   errBox.textContent = msg || 'Sign-up failed. Try again in a moment.';
   errBox.hidden = false;
 }
+function resetTurnstile() {
+  window.__turnstileToken = null;
+  try { if (window.turnstile) window.turnstile.reset(); } catch (e) {}
+}
 function trackFor(cat) {
   if (cat.indexOf('Marketing') >= 0) return 'marketing';
   if (cat.indexOf('Software') >= 0) return 'programming';
@@ -216,6 +235,7 @@ document.getElementById('signupForm').addEventListener('submit', async function(
   const nid = student ? document.getElementById('natid').value.trim() : '';
   const grade = student ? document.getElementById('grade').value : '';
   const nm = (fn + ' ' + ln).trim() || 'Student';
+  if (window.__TURNSTILE_SITE_KEY__ && !window.__turnstileToken) { fail('Please complete the human check above.'); return; }
   busy = true;
   btn.disabled = true;
   window.runAuthLoader(btn, ['upS1', 'upS2', 'upS3'], 'upDone', async function() {
@@ -228,7 +248,7 @@ document.getElementById('signupForm').addEventListener('submit', async function(
           nationalId: nid || null, grade: grade || null,
         }));
       } catch (err) {}
-      const { data, error } = await withTimeout(sb.auth.signUp({ email: em, password: pw }), NET_TIMEOUT, 'Sign-up');
+      const { data, error } = await withTimeout(sb.auth.signUp({ email: em, password: pw, options: { captchaToken: window.__turnstileToken || undefined } }), NET_TIMEOUT, 'Sign-up');
       if (error) throw error;
       const uid = data.user && data.user.id;
       if (uid) {
@@ -252,6 +272,7 @@ document.getElementById('signupForm').addEventListener('submit', async function(
       } catch (err) {}
       window.location.href = nextRoute || '/#/dashboard';
     } catch (err) {
+      resetTurnstile();
       const msg = err && err.message ? err.message : '';
       // Half-created recovery: account exists but profile setup never finished
       // (or user simply re-registers) — sign-in heals the profile.

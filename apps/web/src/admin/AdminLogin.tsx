@@ -4,6 +4,7 @@ import { Field, Text } from "./ui";
 import { isSupabaseConfigured } from "../lib/db/env";
 import { checkAdmin } from "../lib/db/adminGuard";
 import { throttle } from "../lib/db/throttle";
+import { TurnstileWidget, turnstileConfigured } from "../components/TurnstileWidget";
 
 export function AdminLogin() {
   const { t, toggle } = useLang();
@@ -13,6 +14,8 @@ export function AdminLogin() {
   const [err, setErr] = useState(false);
   const [errMsg, setErrMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -49,6 +52,11 @@ export function AdminLogin() {
     }
     setErrMsg(null);
     setErr(false);
+    if (turnstileConfigured() && !captchaToken) {
+      setErrMsg(t.admin.captchaErr);
+      setErr(true);
+      return;
+    }
     if (!isSupabaseConfigured()) {
       // No backdoor: without Supabase there is no admin auth at all.
       setErr(true);
@@ -57,12 +65,15 @@ export function AdminLogin() {
     setBusy(true);
     try {
       const { signInWithDb } = await import("../auth");
-      await signInWithDb(u.trim(), p);
+      await signInWithDb(u.trim(), p, captchaToken ?? undefined);
       if (await checkAdmin()) window.location.hash = "#/admin/dashboard";
       else setErr(true);
     } catch {
       setErr(true);
     } finally {
+      // Tokens are single-use: every attempt consumes this one.
+      setCaptchaToken(null);
+      setCaptchaReset((n) => n + 1);
       setBusy(false);
     }
   };
@@ -99,6 +110,7 @@ export function AdminLogin() {
             <Field label={a.passL}>
               <Text type="password" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" dir="ltr" />
             </Field>
+            <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
             {err && (
               <p role="alert" className="text-sm font-bold" style={{ color: "#B3261E" }}>
                 {errMsg ?? a.loginErr}

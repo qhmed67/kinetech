@@ -3,9 +3,11 @@
 // It used to be asserted by the hidden `#/player-test` page (removed in
 // Task 4 cleanup). The guarantee is kept here instead, on two levels:
 //
-//   1. SOURCE  — only the three public Supabase variables are ever read from
-//      `import.meta.env`; no other VITE_ variable is referenced anywhere, so
-//      no key can be inlined into the bundle.
+//   1. SOURCE  — only the public Supabase variables and the public
+//      Turnstile site key are ever read from `import.meta.env`; no other
+//      VITE_ variable is referenced anywhere, so no secret key can be
+//      inlined into the bundle. (Site keys are public by design, like the
+//      Supabase anon key; the Turnstile SECRET never reaches the client.)
 //   2. SERVER  — the Direct Drive tier reads its key from the SERVER
 //      environment (`DRIVE_BROWSER_KEY`) and returns it per request inside
 //      the /api/play response. The server file never touches import.meta.env.
@@ -79,6 +81,7 @@ const PUBLIC_VITE_VARS = [
   "VITE_SUPABASE_URL",
   "VITE_SUPABASE_ANON_KEY",
   "VITE_SUPABASE_PUBLISHABLE_KEY",
+  "VITE_TURNSTILE_SITE_KEY",
 ];
 
 describe("client bundle never carries a Drive key", () => {
@@ -89,7 +92,7 @@ describe("client bundle never carries a Drive key", () => {
     expect(readers.map((f) => f.replace(`${WEB_ROOT}/`, ""))).toEqual(["src/lib/db/env.ts"]);
   });
 
-  it("exposes only the three public Supabase variables to the browser", () => {
+  it("exposes only the public Supabase variables + Turnstile site key to the browser", () => {
     const envModule = stripComments(readFileSync(join(SRC, "lib", "db", "env.ts"), "utf8"));
     const names = [...envModule.matchAll(/(VITE_[A-Z0-9_]+)/g)].map((m) => m[1]);
     expect([...new Set(names)].sort()).toEqual([...PUBLIC_VITE_VARS].sort());

@@ -15,6 +15,13 @@ export function getSupabaseEnv(): { url: string; key: string } {
   return { url, key };
 }
 
+/** Public Turnstile site key (member access only, same rule as above).
+    Empty when the build has no VITE_TURNSTILE_SITE_KEY — callers then skip
+    the widget (local dev without the var), never hardcode a key here. */
+export function getTurnstileSiteKey(): string {
+  return import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "";
+}
+
 export function isSupabaseConfigured(): boolean {
   const { url, key } = getSupabaseEnv();
   return url.length > 0 && key.length > 0;
