@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { navigate } from "../router";
 import {
   IconBook,
   IconChevronUp,
@@ -633,7 +634,7 @@ export function CourseForm({ slug }: { slug?: string }) {
     }
     setErr("");
     setSaved(true);
-    if (isNew) window.location.hash = `#/admin/courses/${s}`;
+    if (isNew) navigate(`/admin/courses/${s}`);
     // Awaited cloud push: the UI says plainly whether the save reached the
     // DB — including the exact database reason on failure. On success the
     // exam builders remount (video ids now resolvable).
@@ -715,7 +716,7 @@ export function CourseForm({ slug }: { slug?: string }) {
       <div className="adm-top">
         <h1>{isNew ? a.addCourse : course.name[lt] || course.slug}</h1>
         <div className="adm-acts">
-          <a href="#/admin/courses" className="adm-btn tx">
+          <a href="/admin/courses" className="adm-btn tx">
             {a.back}
           </a>
           <button type="button" onClick={save} className="adm-btn">
@@ -1077,7 +1078,7 @@ export function CourseForm({ slug }: { slug?: string }) {
                   {lt === "ar" ? "إعادة المزامنة" : "Retry cloud sync"}
                 </button>
               )}
-              <a href="#/admin/courses" className="adm-btn tx">{a.cancel}</a>
+              <a href="/admin/courses" className="adm-btn tx">{a.cancel}</a>
               <button type="button" onClick={save} className="adm-btn">{a.save}</button>
             </div>
           </div>

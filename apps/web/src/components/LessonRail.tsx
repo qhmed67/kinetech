@@ -43,13 +43,13 @@ export function LessonRail({ user }: { user: KtUser | null }) {
   };
 
   const items: RailItem[] = [
-    { href: "#/", label: t.rail.home, Icon: IconLayoutGrid },
-    { href: "#/courses", label: t.rail.courses, Icon: IconBook2 },
-    { href: "#/baccalaureate", label: t.nav.baccalaureate, Icon: IconSchool },
-    { href: "#/dashboard", label: t.rail.account, Icon: IconUser },
+    { href: "/", label: t.rail.home, Icon: IconLayoutGrid },
+    { href: "/courses", label: t.rail.courses, Icon: IconBook2 },
+    { href: "/baccalaureate", label: t.nav.baccalaureate, Icon: IconSchool },
+    { href: "/dashboard", label: t.rail.account, Icon: IconUser },
   ];
-  const current = window.location.hash.replace(/^#\/?/, "");
-  const activeOf = (href: string) => (href === "#/" ? current === "" : current.startsWith(href.slice(1)));
+  const current = window.location.pathname.replace(/^\//, "");
+  const activeOf = (href: string) => (href === "/" ? current === "" : current.startsWith(href.slice(1)));
 
   return (
     <nav

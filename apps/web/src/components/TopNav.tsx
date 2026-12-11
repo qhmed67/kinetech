@@ -53,7 +53,7 @@ export function TopNav({
     }
     if (root) root.style.opacity = "0";
     window.setTimeout(() => {
-      window.location.href = "signin.html";
+      window.location.href = "/signin.html";
     }, 220);
   };
   return (
@@ -61,7 +61,7 @@ export function TopNav({
       <div className="kt-wrap topnav-inner">
         <a
           className="brandlock"
-          href="#/"
+          href="/"
           aria-label="KineTech home"
           data-od-id="nav-brand"
         >
@@ -79,10 +79,10 @@ export function TopNav({
           </span>
         </a>
         <div className="row" style={{ gap: 10 }}>
-          <a href="#/courses" className="nav-bare hidden md:inline-flex">
+          <a href="/courses" className="nav-bare hidden md:inline-flex">
             {t.nav.courses}
           </a>
-          <a href="#/baccalaureate" className="nav-bare hidden md:inline-flex">
+          <a href="/baccalaureate" className="nav-bare hidden md:inline-flex">
             {t.nav.baccalaureate}
           </a>
           <button
@@ -131,7 +131,7 @@ export function TopNav({
                   style={{ borderColor: "var(--kt-line)" }}
                 >
                   <a
-                    href="#/dashboard"
+                    href="/dashboard"
                     role="menuitem"
                     onClick={() => setMenu(false)}
                     className="block px-4 py-3 text-sm font-bold hover:bg-neutral-50"
@@ -139,7 +139,7 @@ export function TopNav({
                     {t.nav.myDashboard}
                   </a>
                   <a
-                    href="#/orders"
+                    href="/orders"
                     role="menuitem"
                     onClick={() => setMenu(false)}
                     className="block px-4 py-3 text-sm font-bold hover:bg-neutral-50"
@@ -147,7 +147,7 @@ export function TopNav({
                     {t.orders.title}
                   </a>
                   <a
-                    href="#/dashboard/courses"
+                    href="/dashboard/courses"
                     role="menuitem"
                     onClick={() => setMenu(false)}
                     className="block px-4 py-3 text-sm font-bold hover:bg-neutral-50"
@@ -155,7 +155,7 @@ export function TopNav({
                     {t.nav.dashboard}
                   </a>
                   <a
-                    href="#/dashboard/settings"
+                    href="/dashboard/settings"
                     role="menuitem"
                     onClick={() => setMenu(false)}
                     className="block px-4 py-3 text-sm font-bold hover:bg-neutral-50"
@@ -179,7 +179,7 @@ export function TopNav({
               </AnimatePresence>
             </div>
           ) : (
-            <a href="signin.html" onClick={goSignin} data-od-id="nav-cta" className="nav-signin hidden sm:inline-flex">
+            <a href="/signin.html" onClick={goSignin} data-od-id="nav-cta" className="nav-signin hidden sm:inline-flex">
               {t.nav.signin}
             </a>
           )}
@@ -240,10 +240,10 @@ export function TopNav({
                 </button>
               </div>
               {[
-                { href: "#/courses", label: t.nav.courses },
-                { href: "#/baccalaureate", label: t.nav.baccalaureate },
-                { href: "#/about", label: t.misc.aboutH },
-                { href: "#/contact", label: t.contactPage.h2 },
+                { href: "/courses", label: t.nav.courses },
+                { href: "/baccalaureate", label: t.nav.baccalaureate },
+                { href: "/about", label: t.misc.aboutH },
+                { href: "/contact", label: t.contactPage.h2 },
               ].map((l) => (
                 <a
                   key={l.href}
@@ -258,10 +258,10 @@ export function TopNav({
               <span className="my-1 border-t" style={{ borderColor: "var(--kt-line)" }} />
               {user ? (
                 <>
-                  <a href="#/dashboard" onClick={() => setDrawer(false)} className="rounded-xl px-4 py-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
+                  <a href="/dashboard" onClick={() => setDrawer(false)} className="rounded-xl px-4 py-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
                     {t.nav.myDashboard}
                   </a>
-                  <a href="#/orders" onClick={() => setDrawer(false)} className="rounded-xl px-4 py-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
+                  <a href="/orders" onClick={() => setDrawer(false)} className="rounded-xl px-4 py-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
                     {t.orders.title}
                   </a>
                   <button
@@ -274,7 +274,7 @@ export function TopNav({
                   </button>
                 </>
               ) : (
-                <a href="signin.html" onClick={goSignin} className="btn btn-primary mt-1 w-full">
+                <a href="/signin.html" onClick={goSignin} className="btn btn-primary mt-1 w-full">
                   {t.nav.signin}
                 </a>
               )}

@@ -16,7 +16,7 @@ export function CoursesList() {
         <h1 className="text-2xl font-bold" style={{ fontFamily: "var(--font-display)" }}>
           {a.coursesT} ({courses.length})
         </h1>
-        <a href="#/admin/courses/new" className="btn btn-primary">
+        <a href="/admin/courses/new" className="btn btn-primary">
           + {a.addCourse}
         </a>
       </div>
@@ -53,7 +53,7 @@ export function CoursesList() {
           </div>
           <div className="flex flex-none flex-wrap gap-2">
             <a
-              href={`#/admin/courses/${raw.slug}`}
+              href={`/admin/courses/${raw.slug}`}
               className="btn btn-secondary"
               style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}
             >

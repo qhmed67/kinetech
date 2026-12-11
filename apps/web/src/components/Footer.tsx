@@ -11,7 +11,7 @@ export function Footer() {
     <footer className="pagefoot" data-od-id="footer" style={{ background: "#fff", borderTop: "1px solid var(--kt-line)" }}>
       <div className="kt-wrap flex flex-col items-center gap-4 py-5 text-center text-sm" style={{ color: "var(--muted)" }}>
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-        <a href="#/" aria-label="KineTech home" className="flex items-center gap-2">
+        <a href="/" aria-label="KineTech home" className="flex items-center gap-2">
           <img
             className="logo-img"
             src="assets/logo.png"
@@ -26,10 +26,10 @@ export function Footer() {
           </span>
         </a>
         <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1" aria-label="quick">
-          <a className={linkCls} href="#/courses">{t.nav.courses}</a>
-          <a className={linkCls} href="#/baccalaureate" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>{t.nav.baccalaureate}</a>
-          <a className={linkCls} href="#/about">{t.misc.aboutH}</a>
-          <a className={linkCls} href="#/contact">{t.contactPage.h2}</a>
+          <a className={linkCls} href="/courses">{t.nav.courses}</a>
+          <a className={linkCls} href="/baccalaureate" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>{t.nav.baccalaureate}</a>
+          <a className={linkCls} href="/about">{t.misc.aboutH}</a>
+          <a className={linkCls} href="/contact">{t.contactPage.h2}</a>
         </nav>
         <a href="tel:+201042031062" data-od-id="foot-phone" dir="ltr" className={linkCls} style={{ fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>
           {f.phone}
@@ -82,8 +82,8 @@ export function Footer() {
         </div>
         <span className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px]">
           <span style={{ fontFamily: "var(--font-body)" }}>{f.rights}</span>
-          <a href="#/privacy" className={linkCls}>{t.legal.privacyT}</a>
-          <a href="#/terms" className={linkCls}>{t.legal.termsT}</a>
+          <a href="/privacy" className={linkCls}>{t.legal.privacyT}</a>
+          <a href="/terms" className={linkCls}>{t.legal.termsT}</a>
         </span>
       </div>
     </footer>

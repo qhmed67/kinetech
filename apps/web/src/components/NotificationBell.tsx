@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { KtUser } from "../auth";
+import { navigate } from "../router";
 import { isSupabaseConfigured } from "../lib/db/env";
 import { mergeActivity, readSeenSessionsIso, SESSIONS_SEEN_EVENT } from "../lib/seen";
 import { useLang } from "./lang";
@@ -165,7 +166,7 @@ export function NotificationBell({
                   type="button"
                   onClick={() => {
                     setOpen(false);
-                    window.location.hash = "#/dashboard";
+                    navigate("/dashboard");
                   }}
                   className="flex w-full items-start gap-2.5 border-b px-4 py-3 text-start text-[13px] leading-snug last:border-0 hover:bg-neutral-50"
                   style={{ borderColor: "var(--kt-line)", opacity: f.unread ? 1 : 0.7 }}

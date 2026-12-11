@@ -56,16 +56,16 @@ function Home() {
   const newCount = orders === null ? null : orders.filter((order) => order.status === "new").length;
   const latest = orders === null ? [] : orders.slice(0, 5);
   const stats = [
-    { label: a.coursesT, value: s.courses.length, to: "#/admin/courses", Icon: IconBook2 },
-    { label: a.videosL, value: videos, to: "#/admin/courses", Icon: IconVideo },
-    { label: a.ordersT, value: orders === null ? "—" : orders.length, to: "#/admin/orders", Icon: IconReceipt2 },
-    { label: a.newOrders, value: newCount === null ? "—" : newCount, to: "#/admin/orders", Icon: IconClock },
+    { label: a.coursesT, value: s.courses.length, to: "/admin/courses", Icon: IconBook2 },
+    { label: a.videosL, value: videos, to: "/admin/courses", Icon: IconVideo },
+    { label: a.ordersT, value: orders === null ? "—" : orders.length, to: "/admin/orders", Icon: IconReceipt2 },
+    { label: a.newOrders, value: newCount === null ? "—" : newCount, to: "/admin/orders", Icon: IconClock },
   ];
   const quick = [
-    { label: a.addCourse, href: "#/admin/courses/new", Icon: IconPlus },
-    { label: a.ordersT, href: "#/admin/orders", Icon: IconReceipt2 },
-    { label: a.settingsT, href: "#/admin/settings", Icon: IconSettings },
-    { label: a.viewSite, href: "#/", Icon: IconWorld },
+    { label: a.addCourse, href: "/admin/courses/new", Icon: IconPlus },
+    { label: a.ordersT, href: "/admin/orders", Icon: IconReceipt2 },
+    { label: a.settingsT, href: "/admin/settings", Icon: IconSettings },
+    { label: a.viewSite, href: "/", Icon: IconWorld },
   ];
 
   return (
@@ -77,11 +77,11 @@ function Home() {
           <p className="mt-2 max-w-[64ch] text-[12.5px] leading-6" style={{ color: "var(--muted)" }}>{a.homeSub}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="#/admin/courses/new" className="btn btn-primary" style={{ borderRadius: 2, minHeight: 42 }}>
+          <a href="/admin/courses/new" className="btn btn-primary" style={{ borderRadius: 2, minHeight: 42 }}>
             <IconPlus size={16} stroke={2} aria-hidden />
             {a.addCourse}
           </a>
-          <a href="#/admin/orders" className="btn btn-secondary" style={{ borderRadius: 2, minHeight: 42 }}>{a.ordersT}</a>
+          <a href="/admin/orders" className="btn btn-secondary" style={{ borderRadius: 2, minHeight: 42 }}>{a.ordersT}</a>
         </div>
       </div>
 
@@ -111,7 +111,7 @@ function Home() {
         <section className="overflow-hidden border bg-white" style={{ borderColor: "var(--kt-line)" }}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 p-4" style={{ borderColor: "var(--kt-deep)" }}>
             <h2 className="text-[17px] font-bold" style={{ fontFamily: "var(--font-display)" }}>{a.latestOrders}</h2>
-            <a href="#/admin/orders" className="font-mono text-[10px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--accent)" }}>{a.ordersT} / {orders?.length ?? "—"}</a>
+            <a href="/admin/orders" className="font-mono text-[10px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--accent)" }}>{a.ordersT} / {orders?.length ?? "—"}</a>
           </div>
           {ordersFailed && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 text-sm" style={{ borderColor: "var(--kt-line)", color: "var(--muted)" }}>
@@ -135,7 +135,7 @@ function Home() {
                 </span>
                 <p className="mt-3 font-bold" style={{ fontFamily: "var(--font-display)" }}>{a.noOrdersYet}</p>
                 <p className="mt-1 max-w-[36ch] text-sm" style={{ color: "var(--muted)" }}>{a.noOrdersHint}</p>
-                <a href="#/admin/orders" className="mt-3 inline-flex text-sm font-bold" style={{ color: "var(--accent)" }}>{a.ordersT}</a>
+                <a href="/admin/orders" className="mt-3 inline-flex text-sm font-bold" style={{ color: "var(--accent)" }}>{a.ordersT}</a>
               </div>
             </div>
           ) : (
@@ -143,7 +143,7 @@ function Home() {
               {latest.map((order) => (
                 <li key={order.id} className="border-b last:border-b-0" style={{ borderColor: "var(--kt-line)" }}>
                   <a
-                  href="#/admin/orders"
+                  href="/admin/orders"
                   onClick={() => sessionStorage.setItem("kt-admin-order", order.code)}
                   className="flex flex-wrap items-center gap-3 p-4 transition-colors hover:bg-[var(--surface)]"
                 >

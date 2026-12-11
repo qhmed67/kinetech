@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { navigate } from "../router";
 import {
   IconBook2,
   IconBriefcase,
@@ -31,7 +32,7 @@ function signOut() {
   void import("../auth")
     .then((m) => m.signOutEverywhere())
     .catch(() => {});
-  window.location.hash = "#/admin/login";
+  navigate("/admin/login");
 }
 
 export function AdminShell({
@@ -47,7 +48,7 @@ export function AdminShell({
 
   // Zero-trust: verified Supabase role only. Offline/unconfigured = deny.
   if (!cloud || verdict === "denied") {
-    window.location.hash = "#/admin/login";
+    navigate("/admin/login");
     return null;
   }
   if (verdict === "checking") {
@@ -105,7 +106,7 @@ export function AdminLayout({
           <span className="adm-build" dir="ltr" title="Deployed commit — quote in bug reports">
             build {BUILD_HASH}
           </span>
-          <a href="#/" className="adm-hb">
+          <a href="/" className="adm-hb">
             <IconExternalLink size={18} stroke={1.8} aria-hidden />
             <span>{a.viewSite}</span>
           </a>
@@ -128,7 +129,7 @@ export function AdminLayout({
           {nav.map(({ page, label, Icon }) => (
             <a
               key={page}
-              href={`#/admin/${page}`}
+              href={`/admin/${page}`}
               aria-current={active === page ? "page" : undefined}
             >
               {label}
@@ -136,7 +137,7 @@ export function AdminLayout({
             </a>
           ))}
           <hr />
-          <a href="#/">
+          <a href="/">
             {a.viewSite}
             <IconExternalLink size={20} stroke={1.8} aria-hidden />
           </a>

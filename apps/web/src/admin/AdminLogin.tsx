@@ -4,6 +4,7 @@ import { Field, Text } from "./ui";
 import { isSupabaseConfigured } from "../lib/db/env";
 import { checkAdmin } from "../lib/db/adminGuard";
 import { throttle } from "../lib/db/throttle";
+import { navigate } from "../router";
 import { TurnstileWidget, turnstileConfigured } from "../components/TurnstileWidget";
 
 export function AdminLogin() {
@@ -29,8 +30,8 @@ export function AdminLogin() {
           const { data } = await (sb ? sb.auth.getSession() : { data: { session: null } });
           if (!alive) return;
           if (!data.session) return;
-          if (await checkAdmin()) window.location.hash = "#/admin/dashboard";
-          else window.location.hash = "#/";
+          if (await checkAdmin()) navigate("/admin/dashboard");
+          else navigate("/");
         } catch {
           /* stay on the form */
         }
@@ -66,7 +67,7 @@ export function AdminLogin() {
     try {
       const { signInWithDb } = await import("../auth");
       await signInWithDb(u.trim(), p, captchaToken ?? undefined);
-      if (await checkAdmin()) window.location.hash = "#/admin/dashboard";
+      if (await checkAdmin()) navigate("/admin/dashboard");
       else setErr(true);
     } catch {
       setErr(true);

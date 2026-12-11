@@ -100,7 +100,7 @@ export function Academy() {
               {a.h2}
             </h2>
             <a
-              href="#/baccalaureate"
+              href="/baccalaureate"
               className="mt-3 inline-block text-[15px] font-bold"
               style={{ color: "var(--accent)" }}
             >
@@ -206,7 +206,7 @@ export function Academy() {
                     {/* A dimmed preview card is not clickable anyway; its
                         CTA only reopens the modal, so the gate lives there. */}
                     <a
-                      href={`#/checkout/${c.slug}`}
+                      href={`/checkout/${c.slug}`}
                       className="btn btn-primary self-start"
                       draggable={false}
                       tabIndex={dimmed ? -1 : undefined}
@@ -214,7 +214,7 @@ export function Academy() {
                       {t.orders.checkoutTitle}
                     </a>
                     <a
-                      href={`#/courses/${c.slug}`}
+                      href={`/courses/${c.slug}`}
                       className="text-sm font-bold"
                       style={{ color: "var(--accent)" }}
                     >
@@ -318,20 +318,20 @@ export function Academy() {
                     {t.detail.checkingBtn}
                   </span>
                 ) : gate.state.kind === "enrolled" ? (
-                  <a href={`#/courses/${courses[active]?.slug ?? ""}`} className="btn btn-primary mt-5 w-full">
+                  <a href={`/courses/${courses[active]?.slug ?? ""}`} className="btn btn-primary mt-5 w-full">
                     {t.detail.enrolledBtn}
                   </a>
                 ) : gate.state.kind === "requested" ? (
-                  <a href={`#/orders/${gate.state.code}`} className="btn btn-primary mt-5 w-full">
+                  <a href={`/orders/${gate.state.code}`} className="btn btn-primary mt-5 w-full">
                     {t.detail.requestedBtn}
                   </a>
                 ) : (
-                  <a href={`#/checkout/${courses[active]?.slug ?? ""}`} className="btn btn-primary mt-5 w-full">
+                  <a href={`/checkout/${courses[active]?.slug ?? ""}`} className="btn btn-primary mt-5 w-full">
                     {t.orders.checkoutTitle}
                   </a>
                 )}
                 <a
-                  href={`#/courses/${courses[active]?.slug ?? ""}`}
+                  href={`/courses/${courses[active]?.slug ?? ""}`}
                   className="mt-3 block text-center text-sm font-bold"
                   style={{ color: "var(--accent)" }}
                 >
