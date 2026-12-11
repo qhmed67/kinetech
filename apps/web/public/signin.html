@@ -154,7 +154,7 @@ document.getElementById('signinForm').addEventListener('submit', async function(
     } catch (err) {}
     // Only same-origin hash routes are accepted; `next` never becomes an open redirect.
     const next = new URLSearchParams(window.location.search).get('next');
-    window.location.href = next && /^\/#\/[A-Za-z0-9/_-]+$/.test(next) ? next : '/#/dashboard';
+    window.location.href = next && /^\/[A-Za-z0-9/_-]+$/.test(next) ? next : '/dashboard';
   } catch (err) {
     fail(err && err.message ? err.message : undefined);
     resetTurnstile();
@@ -168,7 +168,7 @@ document.getElementById('signinForm').addEventListener('submit', async function(
   // Keep a checkout/order destination through sign-up without accepting an external redirect.
   var next = new URLSearchParams(window.location.search).get('next');
   var link = document.getElementById('signup-link');
-  if (link && next && /^\/#\/[A-Za-z0-9/_-]+$/.test(next)) {
+  if (link && next && /^\/[A-Za-z0-9/_-]+$/.test(next)) {
     link.href = 'signup.html?next=' + encodeURIComponent(next);
   }
 })();

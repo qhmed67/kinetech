@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 test("checkout sends signed-out students to sign in and keeps the return route", async ({ page }) => {
   await page.context().clearCookies();
-  await page.goto("/#/checkout/python-data");
+  await page.goto("/checkout/python-data");
   await expect.poll(async () => page.url(), { timeout: 15000 }).toContain("signin.html");
   await expect.poll(async () => page.url(), { timeout: 15000 }).toContain("next=");
   await expect(page.locator("#signinForm")).toBeVisible();
@@ -13,8 +13,8 @@ test("checkout sends signed-out students to sign in and keeps the return route",
 
 test("orders and tickets redirect signed-out visitors to sign in", async ({ page }) => {
   await page.context().clearCookies();
-  await page.goto("/#/orders");
+  await page.goto("/orders");
   await expect.poll(async () => page.url(), { timeout: 15000 }).toContain("signin.html");
-  await page.goto("/#/orders/KT-ABC123");
+  await page.goto("/orders/KT-ABC123");
   await expect.poll(async () => page.url(), { timeout: 15000 }).toContain("signin.html");
 });

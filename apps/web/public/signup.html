@@ -190,7 +190,7 @@ let lastTry = 0;
 let busy = false;
 // Checkout sends ?next= an internal hash route; ignore anything else.
 const nextParam = new URLSearchParams(window.location.search).get('next');
-const nextRoute = nextParam && /^\/#\/[A-Za-z0-9/_-]+$/.test(nextParam) ? nextParam : '';
+const nextRoute = nextParam && /^\/[A-Za-z0-9/_-]+$/.test(nextParam) ? nextParam : '';
 const errBox = document.getElementById('authErr');
 const btn = document.getElementById('submitBtn');
 function withTimeout(p, ms, label) {
@@ -272,7 +272,7 @@ document.getElementById('signupForm').addEventListener('submit', async function(
         const token = data.session && data.session.access_token;
         if (token) fetch('/api/session-register', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token } }).catch(function() {});
       } catch (err) {}
-      window.location.href = nextRoute || '/#/dashboard';
+      window.location.href = nextRoute || '/dashboard';
     } catch (err) {
       resetTurnstile();
       const msg = err && err.message ? err.message : '';

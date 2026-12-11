@@ -225,7 +225,7 @@ function ticketUrl(code: string): string {
   const base = (env("PUBLIC_SITE_URL") || "https://kinetechtest.vercel.app").replace(/\/+$/, "");
   // Staff only: the admin panel opens the order's ticket in its detail
   // panel. The student-facing #/orders/:code route is account-scoped.
-  return base + "/#/admin/orders?order=" + encodeURIComponent(code);
+  return base + "/admin/orders?order=" + encodeURIComponent(code);
 }
 
 type OrderRow = {
@@ -684,7 +684,7 @@ function webhookError(res: ApiResponse, status: number, code: string, ar: string
 
 function adminUrl(): string {
   const base = (env("PUBLIC_SITE_URL") || "https://kinetechtest.vercel.app").replace(/\/+$/, "");
-  return base + "/#/admin/orders";
+  return base + "/admin/orders";
 }
 
 function statusMessage(order: OrderRow): string {
