@@ -40,7 +40,7 @@ function CardBooking({
     const code = ticket?.[slug];
     return (
       <a
-        href={code ? `#/orders/${code}` : `#/courses/${slug}`}
+        href={code ? `/orders/${code}` : `/courses/${slug}`}
         className="btn btn-primary catpage-book"
       >
         {code ? t.detail.enrolledTicketBtn : t.detail.enrolledBtn}
@@ -49,13 +49,13 @@ function CardBooking({
   }
   if (held) {
     return (
-      <a href={`#/orders/${held}`} className="btn btn-primary catpage-book">
+      <a href={`/orders/${held}`} className="btn btn-primary catpage-book">
         {t.detail.requestedBtn}
       </a>
     );
   }
   return (
-    <a href={`#/checkout/${slug}`} className="btn btn-primary catpage-book">
+    <a href={`/checkout/${slug}`} className="btn btn-primary catpage-book">
       {t.orders.checkoutTitle}
     </a>
   );
@@ -229,7 +229,7 @@ export function Courses() {
                       <span className="catpage-price" dir="auto">
                         {priceFor(course)}
                       </span>
-                      <a href={`#/courses/${course.slug}`} className="catpage-details">
+                      <a href={`/courses/${course.slug}`} className="catpage-details">
                         {c.details}
                       </a>
                     </div>
@@ -325,7 +325,7 @@ export function Courses() {
                 </p>
                 <CardBooking slug={activeCourse.slug} owned={owned} ticket={tickets} />
                 <a
-                  href={`#/courses/${activeCourse.slug}`}
+                  href={`/courses/${activeCourse.slug}`}
                   className="mt-3 block text-center text-sm font-bold"
                   style={{ color: "var(--accent)" }}
                 >

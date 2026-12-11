@@ -139,8 +139,8 @@ function seed(): ContentStore {
     const videos: StoreVideo[] = Array.from({ length: n }, (_, k) => ({
       src: VIDEO_SOURCES[slug]?.[k] ?? "",
       mins: VIDEO_MINS[k] ?? 10,
-      assign: (VIDEO_RES[slug]?.[k] ?? []).includes("assign") ? "#/dashboard/assignments" : "",
-      exam: (VIDEO_RES[slug]?.[k] ?? []).includes("exam") ? "#/dashboard/exams" : "",
+      assign: (VIDEO_RES[slug]?.[k] ?? []).includes("assign") ? "/dashboard/assignments" : "",
+      exam: (VIDEO_RES[slug]?.[k] ?? []).includes("exam") ? "/dashboard/exams" : "",
     }));
     return {
       slug,
@@ -306,8 +306,8 @@ function migrateV1(old: V1Store): ContentStore {
     const videos: StoreVideo[] = oc.videos.map((v) => ({
       src: v.src,
       mins: v.mins,
-      assign: v.res.includes("assign") ? "#/dashboard/assignments" : "",
-      exam: v.res.includes("exam") ? "#/dashboard/exams" : "",
+      assign: v.res.includes("assign") ? "/dashboard/assignments" : "",
+      exam: v.res.includes("exam") ? "/dashboard/exams" : "",
     }));
     if (base) {
       // built-in edited in v1: keep admin's content, adopt v2 video shape

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { courseExists, getCourse, getVideos, useContent } from "../store";
+import { navigate } from "../router";
 import type { ExamKind, LessonWork, WorkItemState } from "../lib/db/examsDb";
 import { ExamTake } from "../components/ExamTake";
 import { initialsOf, setUser, type KtUser } from "../auth";
@@ -138,7 +139,7 @@ function WorkTab({
         <div className="rounded-[24px] border bg-white p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
           <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{emptyTitle}</p>
           <p className="mx-auto mt-1 max-w-md text-sm" style={{ color: "var(--muted)" }}>{emptyDesc}</p>
-          <button type="button" onClick={() => { window.location.hash = "#/courses"; }} className="btn btn-primary mt-5">
+          <button type="button" onClick={() => { navigate("/courses"); }} className="btn btn-primary mt-5">
             {d.browseCatalog}
           </button>
         </div>
@@ -182,7 +183,7 @@ function WorkTab({
               </>
             ) : (
               <a
-                href={`#/courses/${r.slug}/watch/${r.idx}`}
+                href={`/courses/${r.slug}/watch/${r.idx}`}
                 className="btn btn-primary"
                 style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}
               >
@@ -363,7 +364,7 @@ export function Dashboard({
 
   useEffect(() => {
     // Wait for cloud bootstrap: a valid server session restores shortly.
-    if (ready && !user) window.location.href = "signin.html";
+    if (ready && !user) window.location.href = "/signin.html";
   }, [user, ready]);
 
   useEffect(() => {
@@ -514,7 +515,7 @@ export function Dashboard({
   const switchTab = (tb: Tab) => {
     setActive(tb);
     setSpacesOpen(false);
-    window.location.hash = tb === "overview" ? "#/dashboard" : `#/dashboard/${tb}`;
+    navigate(tb === "overview" ? "/dashboard" : `/dashboard/${tb}`);
   };
 
   const activate = (tr: Track) => {
@@ -651,7 +652,7 @@ export function Dashboard({
             </div>
             {active !== "profile" && active !== "settings" && (
               <div className="hidden items-center gap-4 sm:flex">
-                <a href="#/courses" className="text-sm font-bold" style={{ color: "var(--accent)" }}>
+                <a href="/courses" className="text-sm font-bold" style={{ color: "var(--accent)" }}>
                   {d.explore}
                 </a>
               </div>
@@ -717,7 +718,7 @@ export function Dashboard({
                   </div>
                 </section>
                 <a
-                  href="#/orders"
+                  href="/orders"
                   className="flex items-center justify-between gap-4 rounded-[24px] border bg-white p-5 sm:p-6"
                   style={{ borderColor: "var(--kt-line)" }}
                 >
@@ -817,7 +818,7 @@ export function Dashboard({
                 ) : enrolledSlugs.length === 0 ? (
                   <div className="grid gap-4">
                     <p style={{ color: "var(--muted)" }}>{d.noCoursesD}</p>
-                    <a href="#/courses" className="text-[15px] font-bold" style={{ color: "var(--accent)" }}>
+                    <a href="/courses" className="text-[15px] font-bold" style={{ color: "var(--accent)" }}>
                       {d.explore}
                     </a>
                   </div>
@@ -839,7 +840,7 @@ export function Dashboard({
                               </div>
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                                 <span className="text-sm" dir="ltr" style={{ color: "var(--muted)", fontFamily: "var(--font-display)", fontVariantNumeric: "tabular-nums" }}>{prog.progress}% · {prog.hours}h</span>
-                                <a href={`#/courses/${slug}/watch`} className="btn btn-primary" style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}>
+                                <a href={`/courses/${slug}/watch`} className="btn btn-primary" style={{ minHeight: 40, padding: "8px 18px", fontSize: 14 }}>
                                   {w.watchBtn}
                                 </a>
                               </div>
@@ -848,7 +849,7 @@ export function Dashboard({
                         );
                       })}
                     </div>
-                    <a href="#/courses" className="text-[15px] font-bold" style={{ color: "var(--accent)" }}>
+                    <a href="/courses" className="text-[15px] font-bold" style={{ color: "var(--accent)" }}>
                       {d.explore}
                     </a>
                   </>
@@ -858,7 +859,7 @@ export function Dashboard({
 
             {active === "exams" && (
               enrolledSlugs.length === 0 ? (
-                lockedCard(d.examsT, d.lockedTabsD, d.browseCatalog, () => { window.location.hash = "#/courses"; })
+                lockedCard(d.examsT, d.lockedTabsD, d.browseCatalog, () => { navigate("/courses"); })
               ) : (
                 <WorkTab
                   slugs={enrolledSlugs}
@@ -873,7 +874,7 @@ export function Dashboard({
 
             {active === "assignments" && (
               enrolledSlugs.length === 0 ? (
-                lockedCard(d.assignT, d.lockedTabsD, d.browseCatalog, () => { window.location.hash = "#/courses"; })
+                lockedCard(d.assignT, d.lockedTabsD, d.browseCatalog, () => { navigate("/courses"); })
               ) : (
                 <WorkTab
                   slugs={enrolledSlugs}

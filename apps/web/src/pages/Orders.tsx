@@ -37,7 +37,7 @@ function OrderCard({ order }: { order: CourseOrder }) {
   const Arrow = lang === "ar" ? IconArrowLeft : IconArrowRight;
   return (
     <li>
-      <a href={`#/orders/${order.code}`} className="ord-card group">
+      <a href={`/orders/${order.code}`} className="ord-card group">
         <div className="ord-card-top">
           <span className="ord-code" dir="ltr">
             <IconTicket size={14} stroke={1.8} aria-hidden="true" />
@@ -68,7 +68,7 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
   const [orders, setOrders] = useState<CourseOrder[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
-  const signInHref = `signin.html?next=${encodeURIComponent("/#/orders")}`;
+  const signInHref = `/signin.html?next=${encodeURIComponent("/orders")}`;
 
   useEffect(() => {
     if (ready && !user) window.location.replace(signInHref);
@@ -123,7 +123,7 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
   return (
     <main id="content" className="ord-page">
       <div className="kt-wrap max-w-[880px]">
-        <a href="#/dashboard" className="ord-back">
+        <a href="/dashboard" className="ord-back">
           <IconArrowRight size={16} stroke={2} aria-hidden="true" className="rtl:hidden" />
           <IconArrowLeft size={16} stroke={2} aria-hidden="true" className="ltr:hidden" />
           {o.backDashboard}
@@ -166,7 +166,7 @@ export function Orders({ user, ready }: { user: KtUser | null; ready: boolean })
               <IconTicket size={26} stroke={1.7} />
             </span>
             <p className="mt-4 text-[17px] font-bold">{o.empty}</p>
-            <a href="#/courses" className="btn btn-primary mt-5">{o.emptyCta}</a>
+            <a href="/courses" className="btn btn-primary mt-5">{o.emptyCta}</a>
           </div>
         )}
 

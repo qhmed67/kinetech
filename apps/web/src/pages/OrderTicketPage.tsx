@@ -32,7 +32,7 @@ export function OrderTicketPage({
   const [copied, setCopied] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
-  const signInHref = `signin.html?next=${encodeURIComponent(`/#/orders/${code}`)}`;
+  const signInHref = `/signin.html?next=${encodeURIComponent(`/orders/${code}`)}`;
 
   useEffect(() => {
     if (ready && !user) window.location.replace(signInHref);
@@ -80,7 +80,7 @@ export function OrderTicketPage({
             <h1 className="text-[24px] font-bold">{failed ? o.loadFail : o.notFound}</h1>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               {failed && <button type="button" className="btn btn-secondary" onClick={() => setReload((v) => v + 1)}>{o.admin.refresh}</button>}
-              <a className="btn btn-primary" href="#/orders">{o.myOrders}</a>
+              <a className="btn btn-primary" href="/orders">{o.myOrders}</a>
             </div>
           </div>
         </div>
@@ -130,8 +130,8 @@ export function OrderTicketPage({
     <main id="content" className="section" style={{ background: "var(--surface)", paddingTop: 24 }}>
       <div className="kt-wrap max-w-[520px]">
         <div className="flex items-center justify-between gap-3">
-          <a href="#/orders" className="text-sm font-bold" style={{ color: "var(--accent)" }}>{o.myOrders}</a>
-          <a href={`#/courses/${order.course_slug}`} className="text-sm font-bold" style={{ color: "var(--muted)" }}>{o.backCourse}</a>
+          <a href="/orders" className="text-sm font-bold" style={{ color: "var(--accent)" }}>{o.myOrders}</a>
+          <a href={`/courses/${order.course_slug}`} className="text-sm font-bold" style={{ color: "var(--muted)" }}>{o.backCourse}</a>
         </div>
 
         <h1 className="sr-only">{o.orderTitle}</h1>

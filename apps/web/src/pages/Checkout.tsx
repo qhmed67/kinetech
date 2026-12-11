@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { navigate } from "../router";
 import {
   IconBrandWhatsapp,
   IconCreditCard,
@@ -44,14 +45,14 @@ export function Checkout({
   const [busy, setBusy] = useState(false);
   const [apiError, setApiError] = useState<OrderApiError | null>(null);
   const attempt = useRef<string>(crypto.randomUUID());
-  const signInHref = `signin.html?next=${encodeURIComponent(`/#/checkout/${slug}`)}`;
+  const signInHref = `/signin.html?next=${encodeURIComponent(`/checkout/${slug}`)}`;
   // Unpriced courses cannot become orders (the API rejects a zero price), so
   // the booking still starts here and finishes as a WhatsApp message with the
   // course link instead of a dead end.
   const noPriceWhatsappUrl = supportWhatsappUrl(
     o.noPriceWaMsg.replace("{course}", course?.name ?? slug).replace(
       "{link}",
-      `${window.location.origin}/#/courses/${slug}`,
+      `${window.location.origin}/courses/${slug}`,
     ),
   );
 
@@ -105,10 +106,10 @@ export function Checkout({
               {held ? o.alreadyEnrolledD : o.alreadyRequestedD}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <a className="btn btn-primary" href={held ? `#/courses/${slug}` : `#/orders/${code}`}>
+              <a className="btn btn-primary" href={held ? `/courses/${slug}` : `/orders/${code}`}>
                 {held ? o.openCourse : o.viewTicket}
               </a>
-              <a className="btn btn-secondary" href="#/orders">{o.myOrders}</a>
+              <a className="btn btn-secondary" href="/orders">{o.myOrders}</a>
             </div>
           </div>
         </div>
@@ -139,7 +140,7 @@ export function Checkout({
             <h1 className="mt-4 text-[24px] font-bold">{o.noPrice}</h1>
             <p className="mt-2 text-[14px] leading-relaxed" style={{ color: "var(--muted)" }}>{o.noPriceSub}</p>
           <a className="btn btn-primary mt-5" href={noPriceWhatsappUrl} target="_blank" rel="noreferrer">{o.noPriceWa}</a>
-          <a className="mt-4 block text-sm font-bold" href={`#/courses/${slug}`} style={{ color: "var(--accent)" }}>{o.backCourse}</a>
+          <a className="mt-4 block text-sm font-bold" href={`/courses/${slug}`} style={{ color: "var(--accent)" }}>{o.backCourse}</a>
           </div>
         </div>
       </main>
@@ -194,7 +195,7 @@ export function Checkout({
         lang,
       });
       if (result.ok) {
-        window.location.hash = `#/orders/${result.order.code}`;
+        navigate(`/orders/${result.order.code}`);
         return;
       }
       setApiError(result);
@@ -232,7 +233,7 @@ export function Checkout({
     <main id="content" className="section" style={{ background: "var(--surface)", paddingTop: 22 }}>
       <div className="kt-wrap max-w-[1060px]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <a href={`#/courses/${slug}`} className="text-sm font-bold" style={{ color: "var(--accent)" }}>
+          <a href={`/courses/${slug}`} className="text-sm font-bold" style={{ color: "var(--accent)" }}>
             {o.backCourse}
           </a>
           <ol className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.08em]" aria-label={o.checkoutTitle}>
@@ -273,7 +274,7 @@ export function Checkout({
                 {/* The server refused because a booking already exists. The
                     way out is the existing ticket, not another press. */}
                 {apiError.reason === "already_requested" || apiError.reason === "already_enrolled" ? (
-                  <a className="mt-2 inline-block underline decoration-dashed underline-offset-4" href="#/orders">
+                  <a className="mt-2 inline-block underline decoration-dashed underline-offset-4" href="/orders">
                     {o.myOrders}
                   </a>
                 ) : null}

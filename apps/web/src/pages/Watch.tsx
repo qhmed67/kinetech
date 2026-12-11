@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IconArrowLeft, IconCheck, IconShare2 } from "@tabler/icons-react";
 import { getCourse, getVideos, useContent, type VideoView } from "../store";
+import { navigate } from "../router";
 import { ProtectedVideoPlayer, type PlayDenied } from "../components/ProtectedVideoPlayer";
 import { ExamTake } from "../components/ExamTake";
 import { CourseOutline, type LessonState } from "../components/CourseOutline";
@@ -192,10 +193,10 @@ export function Watch({  slug,
 
   useEffect(() => {
     if (ready && !user) {
-      window.location.href = "signin.html";
+      window.location.href = "/signin.html";
       return;
     }
-    if (user?.banned) window.location.hash = "#/dashboard";
+    if (user?.banned) navigate("/dashboard");
   }, [user, ready]);
 
   // Monotonic guard must reset per video: Math.max against the PREVIOUS
@@ -380,7 +381,7 @@ export function Watch({  slug,
       <div className="rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
         <p className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{w.noCourseT}</p>
         <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{w.noCourseD}</p>
-        <a href="#/courses" className="btn btn-secondary mt-5">{w.backToCourse}</a>
+        <a href="/courses" className="btn btn-secondary mt-5">{w.backToCourse}</a>
       </div>,
     );
   }
@@ -388,7 +389,7 @@ export function Watch({  slug,
   if (total === 0) {
     return shell(
       <>
-        <a href={`#/courses/${slug}`} className="text-sm font-bold" style={{ color: "var(--accent)" }}>
+        <a href={`/courses/${slug}`} className="text-sm font-bold" style={{ color: "var(--accent)" }}>
           {w.backToCourse}
         </a>
         <div className="mt-5 rounded-[20px] border p-8 text-center" style={{ borderColor: "var(--kt-line)" }}>
@@ -440,7 +441,7 @@ export function Watch({  slug,
       .then((m) => m.signOutEverywhere())
       .catch(() => {})
       .finally(() => {
-        window.location.href = "signin.html";
+        window.location.href = "/signin.html";
       });
   };
 
@@ -478,7 +479,7 @@ export function Watch({  slug,
   };
 
   const go = (i: number) => {
-    window.location.hash = `#/courses/${slug}/watch/${i}`;
+    navigate(`/courses/${slug}/watch/${i}`);
   };
 
   // Locked lessons stay disabled: the unlock chain has one owner, the server.
@@ -507,7 +508,7 @@ export function Watch({  slug,
   return shell(
     <>
       <a
-        href={`#/courses/${slug}`}
+        href={`/courses/${slug}`}
         className="inline-flex min-h-[40px] items-center gap-2 text-sm font-bold"
         style={{ color: "var(--muted)" }}
       >

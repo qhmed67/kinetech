@@ -78,7 +78,7 @@ export function ServicePage({ slug }: { slug: (typeof SLUGS)[number] }) {
 
         <div className="mt-8 flex flex-wrap gap-3">
           {others.map((x) => (
-            <a key={x} href={`#/services/${x}`} className="btn btn-secondary">
+            <a key={x} href={`/services/${x}`} className="btn btn-secondary">
               {otherTitle(x)}
             </a>
           ))}

@@ -131,7 +131,7 @@ export function CourseDetail({ slug }: { slug: string }) {
     <main id="content" className="section" style={{ paddingTop: 16 }}>
       <div className="kt-wrap">
         <a
-          href="#/courses"
+          href="/courses"
           className="text-sm font-bold"
           style={{ color: "var(--accent)" }}
         >
@@ -209,7 +209,7 @@ export function CourseDetail({ slug }: { slug: string }) {
               {requested ? (
                 <span className="grid gap-2">
                   <a
-                    href={`#/orders/${booking?.code}`}
+                    href={`/orders/${booking?.code}`}
                     data-ticket
                     className="btn btn-primary w-full sm:w-auto"
                     style={{ padding: "14px 40px", fontSize: 16 }}
@@ -217,7 +217,7 @@ export function CourseDetail({ slug }: { slug: string }) {
                     {d.requestedBtn}
                   </a>
                   <a
-                    href={`#/orders/${booking?.code}`}
+                    href={`/orders/${booking?.code}`}
                     className="text-[12.5px] font-bold underline decoration-dashed underline-offset-4"
                     style={{ color: "var(--muted)" }}
                   >
@@ -226,7 +226,7 @@ export function CourseDetail({ slug }: { slug: string }) {
                 </span>
               ) : enrolled || held ? (
                 <a
-                  href={`#/courses/${course.slug}/watch`}
+                  href={`/courses/${course.slug}/watch`}
                   className="btn btn-primary w-full sm:w-auto"
                   style={{ padding: "14px 40px", fontSize: 16 }}
                 >
@@ -244,7 +244,7 @@ export function CourseDetail({ slug }: { slug: string }) {
                 </button>
               ) : (
                 <a
-                  href={`#/checkout/${course.slug}`}
+                  href={`/checkout/${course.slug}`}
                   className="btn btn-primary w-full sm:w-auto"
                   style={{ padding: "14px 40px", fontSize: 16 }}
                 >
@@ -426,7 +426,7 @@ export function CourseDetail({ slug }: { slug: string }) {
           </p>
           {requested ? (
             <a
-              href={`#/orders/${booking?.code}`}
+              href={`/orders/${booking?.code}`}
               tabIndex={past ? 0 : -1}
               className="btn btn-primary flex-none"
               style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
@@ -435,7 +435,7 @@ export function CourseDetail({ slug }: { slug: string }) {
             </a>
           ) : enrolled || held ? (
             <a
-              href={`#/courses/${course.slug}/watch`}
+              href={`/courses/${course.slug}/watch`}
               tabIndex={past ? 0 : -1}
               className="btn btn-primary flex-none"
               style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}
@@ -454,7 +454,7 @@ export function CourseDetail({ slug }: { slug: string }) {
             </button>
           ) : (
             <a
-              href={`#/checkout/${course.slug}`}
+              href={`/checkout/${course.slug}`}
               tabIndex={past ? 0 : -1}
               className="btn btn-primary flex-none"
               style={{ minHeight: 40, padding: "8px 22px", fontSize: 14 }}

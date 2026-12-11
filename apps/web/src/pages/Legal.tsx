@@ -30,11 +30,11 @@ function Shell({
           </p>
         ))}
         <p className="mt-8 text-sm" style={{ color: "var(--muted)" }}>
-          <a href="#/" style={{ color: "var(--accent)", fontWeight: 700 }}>
+          <a href="/" style={{ color: "var(--accent)", fontWeight: 700 }}>
             {t.misc.home}
           </a>{" "}
           ·{" "}
-          <a href="#/contact" style={{ color: "var(--accent)", fontWeight: 700 }}>
+          <a href="/contact" style={{ color: "var(--accent)", fontWeight: 700 }}>
             {t.contactPage.h2}
           </a>
         </p>

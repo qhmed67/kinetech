@@ -35,7 +35,7 @@ export function About() {
             {t.aboutBac.t}
           </h2>
           <p className="mt-2 max-w-[52ch] text-white/80">{t.aboutBac.d}</p>
-          <a href="#/baccalaureate" className="btn btn-light mt-5">
+          <a href="/baccalaureate" className="btn btn-light mt-5">
             {t.aboutBac.cta}
           </a>
         </div>

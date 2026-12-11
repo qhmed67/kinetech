@@ -266,7 +266,7 @@ export function Baccalaureate() {
                 <span aria-hidden="true" className="absolute -inset-1 -z-10 animate-ping rounded-full bg-[#25D366]/30 motion-reduce:hidden" />
                 <span className="relative">{b.bookNow}</span>
               </a>
-              <a href="#/courses" className="btn btn-outline-light">
+              <a href="/courses" className="btn btn-outline-light">
                 {t.catalog.h2}
               </a>
             </div>

@@ -19,7 +19,7 @@ export function NotFound() {
           {t.misc.notfoundT}
         </h1>
         <p className="lead mx-auto mt-3">{t.misc.notfoundD}</p>
-        <a href="#/" className="btn btn-primary mt-6">
+        <a href="/" className="btn btn-primary mt-6">
           {t.misc.home}
         </a>
       </div>
