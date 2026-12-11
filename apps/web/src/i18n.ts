@@ -1,6 +1,25 @@
 export type Lang = "en" | "ar";
 
 const en = {
+  seo: {
+    home: "KineTech — Marketing, Programming & Design Academy",
+    homeDesc: "KineTech Academy: courses and services in marketing, software development and design. Practical learning, real projects and direct follow-up.",
+    courses: "Courses — KineTech",
+    coursesDesc: "Browse KineTech courses in marketing, programming and design — practical lessons, real projects and direct instructor follow-up.",
+    course: "Course details — KineTech",
+    courseDesc: "Course details, lessons and enrollment on KineTech Academy.",
+    baccalaureate: "Baccalaureate — KineTech",
+    bacDesc: "Baccalaureate preparation content and ministry materials on KineTech.",
+    service: "Services — KineTech",
+    serviceDesc: "KineTech services in marketing, software development and design.",
+    about: "About KineTech",
+    contact: "Contact KineTech",
+    privacy: "Privacy policy — KineTech",
+    terms: "Terms of use — KineTech",
+    app: "KineTech Academy",
+    admin: "Admin — KineTech",
+    notfound: "Page not found — KineTech",
+  },
   errorTitle: "Something went wrong",
   errorBody: "The page hit an unexpected error. Reload to try again.",
   reload: "Reload",
@@ -1129,6 +1148,25 @@ const en = {
 export type Strings = typeof en;
 
 const ar: Strings = {
+  seo: {
+    home: "KineTech | أكاديمية التسويق والبرمجة والتصميم",
+    homeDesc: "أكاديمية KineTech: كورسات وخدمات التسويق، تطوير البرمجيات، والتصميم. تعليم عملي ومشاريع حقيقية ومتابعة مباشرة.",
+    courses: "الكورسات — KineTech",
+    coursesDesc: "تصفح كورسات KineTech في التسويق والبرمجة والتصميم — دروس عملية ومشاريع حقيقية ومتابعة مباشرة من المدرب.",
+    course: "تفاصيل الكورس — KineTech",
+    courseDesc: "تفاصيل الكورس والدروس والتسجيل في أكاديمية KineTech.",
+    baccalaureate: "الثانوية العامة — KineTech",
+    bacDesc: "محتوى تجهيز الثانوية العامة ومواد الوزارة على KineTech.",
+    service: "الخدمات — KineTech",
+    serviceDesc: "خدمات KineTech في التسويق وتطوير البرمجيات والتصميم.",
+    about: "عن KineTech",
+    contact: "تواصل مع KineTech",
+    privacy: "سياسة الخصوصية — KineTech",
+    terms: "شروط الاستخدام — KineTech",
+    app: "أكاديمية KineTech",
+    admin: "الإدارة — KineTech",
+    notfound: "الصفحة مش موجودة — KineTech",
+  },
   errorTitle: "حصل خطأ غير متوقع",
   errorBody: "الصفحة واجهت مشكلة. أعد التحميل وجرب تاني.",
   reload: "إعادة التحميل",

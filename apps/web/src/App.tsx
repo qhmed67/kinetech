@@ -66,6 +66,45 @@ export default function App() {
     syncDoc(lang);
   }, [lang]);
 
+  // Per-route title/description: the static index.html carries the
+  // homepage defaults crawlers snapshot first; this keeps the tab,
+  // history and share text honest as the hash route changes.
+  useEffect(() => {
+    const seo = STR[lang].seo;
+    let title = seo.home;
+    let desc: string | undefined = seo.homeDesc;
+    switch (route.name) {
+      case "courses": title = seo.courses; desc = seo.coursesDesc; break;
+      case "course": title = seo.course; desc = seo.courseDesc; break;
+      case "baccalaureate": title = seo.baccalaureate; desc = seo.bacDesc; break;
+      case "service": title = seo.service; desc = seo.serviceDesc; break;
+      case "about": title = seo.about; break;
+      case "contact": title = seo.contact; break;
+      case "privacy": title = seo.privacy; break;
+      case "terms": title = seo.terms; break;
+      case "dashboard":
+      case "watch":
+      case "checkout":
+      case "orders":
+      case "order":
+        title = seo.app;
+        break;
+      case "adminLogin":
+      case "admin":
+        title = seo.admin;
+        break;
+      case "notfound":
+        title = seo.notfound;
+        break;
+      default:
+        break;
+    }
+    document.title = title;
+    if (desc) {
+      document.querySelector('meta[name="description"]')?.setAttribute("content", desc);
+    }
+  }, [route, lang]);
+
   useEffect(() => {
     const onHash = () => {
       setRoute(parseHash(window.location.hash));
