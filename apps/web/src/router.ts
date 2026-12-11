@@ -25,16 +25,20 @@ export function courseIndex(slug: string): number {
   return COURSE_SLUGS.indexOf(slug as (typeof COURSE_SLUGS)[number]);
 }
 
-export function parseHash(hash: string): Route {
-  // Query strings ride the hash (Telegram deep links such as
-  // #/admin/orders?order=KT-XXXXXX) but never change which page renders.
-  const h = hash.replace(/^#\/?/, "").split("?")[0];
-  if (!h) return { name: "home" };
-  // In-page anchors ride the hash router: home + scroll target (the hash
-  // listener scrolls to top first; App scrolls to the anchor after paint).
-  if (h === "services" || h === "pillars" || h === "academy" || h === "contact") {
-    return { name: "home", anchor: h };
+const HOME_ANCHORS = new Set(["services", "pillars", "academy", "contact"]);
+
+export function parsePath(pathname: string, hash = ""): Route {
+  // Query strings ride the path (Telegram deep links such as
+  // /admin/orders?order=KT-XXXXXX) but never change which page renders.
+  const h = pathname.replace(/^\//, "").split("?")[0];
+  if (!h) {
+    // In-page anchors ride the fragment: home + scroll target (App
+    // scrolls to the anchor after paint).
+    const anchor = hash.replace(/^#/, "").split("?")[0];
+    if (HOME_ANCHORS.has(anchor)) return { name: "home", anchor };
+    return { name: "home" };
   }
+  if (HOME_ANCHORS.has(h)) return { name: "home", anchor: h };
   if (h === "courses") return { name: "courses" };
   const wm = h.match(/^courses\/([a-z0-9-]+)\/watch(?:\/(\d+))?$/);
   if (wm) {
@@ -80,6 +84,31 @@ export function parseHash(hash: string): Route {
   return { name: "notfound" };
 }
 
+export function navigate(to: string) {
+  const path = to.startsWith("/") ? to : `/${to}`;
+  if (`${window.location.pathname}${window.location.search}` === path) return;
+  window.history.pushState(null, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
 export function go(to: string) {
-  window.location.hash = `#/${to}`;
+  navigate(to);
+}
+
+/** Old hash-router URLs (#/courses/…) -> real paths, so shared or
+    bookmarked links keep working. Auth callback fragments
+    (#access_token=…) are NOT routes and stay untouched for the
+    Supabase client to consume. */
+export function legacyHashPath(hash: string): string | null {
+  if (!hash.startsWith("#/")) return null;
+  const rest = hash.slice(2);
+  if (HOME_ANCHORS.has(rest.split("?")[0])) return `/#${rest}`;
+  return `/${rest}`;
+}
+
+export function applyLegacyHashCompat(): boolean {
+  const path = legacyHashPath(window.location.hash);
+  if (!path) return false;
+  window.history.replaceState(null, "", path);
+  return true;
 }

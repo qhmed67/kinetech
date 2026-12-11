@@ -24,7 +24,7 @@ import { NotFound } from "./pages/NotFound";
 import { LangContext } from "./components/lang";
 import { STR, getInitialLang, type Lang } from "./i18n";
 import { clearUser, getUser, signOutEverywhere, subscribeUserChanged, type KtUser } from "./auth";
-import { parseHash, type Route } from "./router";
+import { applyLegacyHashCompat, navigate, parsePath, type Route } from "./router";
 import { wireStoreSync } from "./store";
 import { AdminLogin } from "./admin/AdminLogin";
 import { AdminApp } from "./admin/AdminApp";
@@ -56,7 +56,12 @@ function Landing() {
 export default function App() {
   const [lang, setLang] = useState<Lang>(getInitialLang);
   const [fading, setFading] = useState(false);
-  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  const [route, setRoute] = useState<Route>(() => {
+    // Old #/… links (and Supabase auth fragments) arrive on first load:
+    // convert route hashes to paths, leave auth fragments untouched.
+    applyLegacyHashCompat();
+    return parsePath(window.location.pathname, window.location.hash);
+  });
   const [user, setUser] = useState<KtUser | null>(() => getUser());
   // M1: protected pages wait for cloud bootstrap before deciding redirects —
   // otherwise a valid server session on a fresh cache bounces to sign-in.
@@ -107,7 +112,7 @@ export default function App() {
 
   useEffect(() => {
     const onHash = () => {
-      setRoute(parseHash(window.location.hash));
+      setRoute(parsePath(window.location.pathname, window.location.hash));
       window.scrollTo(0, 0);
       // Catalog freshness: hash navigation never reloads the tab, so a
       // one-time boot hydrate would show yesterday's courses forever.
@@ -126,7 +131,11 @@ export default function App() {
         .catch(() => {});
     };
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    window.addEventListener("popstate", onHash);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("popstate", onHash);
+    };
   }, []);
 
   // Home anchors (#/services …): scroll to the section after paint,
@@ -142,6 +151,24 @@ export default function App() {
     }, 60);
     return () => window.clearTimeout(t1);
   }, [route]);
+
+  // Internal path links (<a href="/courses">) navigate client-side like
+  // the old hash links did; files (signin.html, assets) and external or
+  // modified clicks keep their native behavior.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const anchor = (e.target as HTMLElement)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const href = anchor.getAttribute("href") ?? "";
+      if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) return;
+      if (/\.[a-z0-9]+(?:[?#]|$)/i.test(href)) return;
+      e.preventDefault();
+      navigate(href);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -202,7 +229,7 @@ export default function App() {
       })
       .finally(() => {
         setUser(getUser());
-        window.location.hash = "#/";
+        navigate("/");
       });
   }, []);
 
